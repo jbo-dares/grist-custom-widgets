@@ -32,7 +32,7 @@
     /* KPIs Globaux */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
       margin-bottom: 24px;
     }
@@ -45,8 +45,9 @@
       border-radius: 4px;
     }
 
-    .kpi-card.kpi-prev { border-left-color: var(--bf-main); }
+    .kpi-card.kpi-prev { border-left-color: var(--bf-light); }
     .kpi-card.kpi-engage { border-left-color: var(--dsfr-green); }
+    .kpi-card.kpi-depense { border-left-color: var(--bf-main); }
     .kpi-card.kpi-reste { border-left-color: var(--dsfr-orange); }
     .kpi-card.kpi-pct-low { border-left-color: var(--bf-main); }
     .kpi-card.kpi-pct-mid { border-left-color: var(--dsfr-orange); }
@@ -67,8 +68,15 @@
       margin-top: 4px;
     }
 
-    .kpi-prev .kpi-value { color: var(--bf-main); }
+    .kpi-hint {
+      font-size: 0.7rem;
+      color: #666666;
+      margin-top: 2px;
+    }
+
+    .kpi-prev .kpi-value { color: var(--text-dark); }
     .kpi-engage .kpi-value { color: var(--dsfr-green); }
+    .kpi-depense .kpi-value { color: var(--bf-main); }
     .kpi-reste .kpi-value { color: var(--dsfr-orange); }
     .kpi-pct-low .kpi-value { color: var(--bf-main); }
     .kpi-pct-mid .kpi-value { color: var(--dsfr-orange); }
@@ -215,6 +223,7 @@
 
     .legend-box.prev { background: var(--bf-light); }
     .legend-box.eng { background: var(--dsfr-green); }
+    .legend-box.dep { background: var(--bf-main); }
 
     /* Zone Graphique */
     .histo-chart {
@@ -258,6 +267,7 @@
 
     .histo-bar.bar-prev { background-color: var(--bf-light); }
     .histo-bar.bar-eng { background-color: var(--dsfr-green); }
+    .histo-bar.bar-dep { background-color: var(--bf-main); }
 
     .histo-labels-row {
       display: flex;
@@ -305,6 +315,16 @@
     }
 
     .op-card.has-alert { border-left: 4px solid var(--dsfr-red); }
+
+    /* Ligne_Abandonnee : la ligne reste visible (traçabilité) mais sort des
+       agrégats, exactement comme dans les formules Op_enveloppes. */
+    .op-card.is-abandoned {
+      border-left: 4px solid #929292;
+      background: #f6f6f6;
+      opacity: 0.72;
+    }
+
+    .op-card.is-abandoned .op-title { text-decoration: line-through; }
 
     .op-header {
       display: flex;
@@ -354,48 +374,87 @@
       color: var(--bf-main);
       border: 1px solid var(--bf-main);
     }
-
-    /* .btn-edit supprimé : remplacé par fr-btn fr-btn--tertiary fr-btn--sm (voir renderOperationCard) */
+    .fr-badge.fr-badge--grey {
+      background-color: #eeeeee;
+      color: #3a3a3a;
+      border: 1px solid #929292;
+    }
 
     .budget-summary {
       font-size: 0.85rem;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       display: flex;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 12px;
     }
 
-    /* Jauge d'engagement DSFR */
+    /* ============ JAUGES ============
+       Deux jauges, une seule échelle : le montant PRÉVISIONNEL de la ligne.
+        - Engagement : longueur = engagé / prévisionnel
+        - Exécution  : longueur = consommé / prévisionnel
+       La barre d'exécution ne peut donc jamais être plus longue que celle
+       d'engagement. Les pourcentages affichés restent, eux, les taux métier
+       (Taux_D_Engagement et Taux_D_Execution, ce dernier rapporté à l'engagé) :
+       ils sont sortis de la barre et suivis de leur dénominateur, faute de quoi
+       « 100 % » sur une barre courte se lit comme une contradiction. */
+    /* Grille à trois colonnes plutôt que deux lignes flex indépendantes : les
+       colonnes s'alignent d'une ligne à l'autre, donc les deux pistes ont
+       exactement la même longueur. La colonne d'annotation se cale sur son
+       contenu le plus large (« du prévisionnel »), ce qui rogne les deux pistes
+       à la largeur de la ligne d'engagement. */
+    .gauges {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      column-gap: 10px;
+      row-gap: 6px;
+      align-items: center;
+    }
+
+    .gauge-row { display: contents; }
+
+    .gauge-label {
+      width: 90px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+      color: #666666;
+    }
+
     .progress-bar {
-      height: 18px;
+      min-width: 0;
+      height: 16px;
       background: #eee;
       border-radius: 4px;
       overflow: hidden;
       position: relative;
-      box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
     }
 
     .progress-fill {
-      height: 100%;
-      background: var(--bf-main);
-      transition: width 0.3s ease;
-    }
-
-    .progress-fill.over { background: var(--dsfr-red); }
-
-    .progress-text {
       position: absolute;
       top: 0;
       left: 0;
-      width: 100%;
       height: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.7rem;
-      font-weight: 700;
-      pointer-events: none;
-      letter-spacing: 0.2px;
+      background: var(--dsfr-green);
+      transition: width 0.3s ease;
     }
+
+    .progress-fill.fill-exec { background: var(--bf-main); }
+    .progress-fill.over { background: var(--dsfr-red); }
+
+    /* Le pourcentage sort de la barre : il ne dépend plus du remplissage pour
+       rester lisible, et il y a la place d'écrire son dénominateur. */
+    .gauge-meta {
+      justify-self: start;
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #555555;
+      white-space: nowrap;
+    }
+
+    .gauge-meta strong { color: var(--text-dark); }
 
     .op-footer {
       display: flex;
@@ -405,23 +464,78 @@
       border-top: 1px dashed var(--border-default);
       font-size: 0.775rem;
       color: #666666;
+      flex-wrap: wrap;
+      gap: 4px 12px;
     }
+
+    /* ============ SYNTHÈSE DES ENVELOPPES ============
+       Vue tabulaire compacte, placée sous l'histogramme de l'année : elle donne
+       l'ordre de grandeur de chaque enveloppe avant de dérouler les blocs
+       projet. Volontairement sans barres ni couleurs de fond — seuls les
+       pourcentages et un reste négatif sont colorés. */
+    .env-table-wrap {
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+
+    .env-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      background: #ffffff;
+    }
+
+    .env-table caption {
+      text-align: left;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--bf-main);
+      padding-bottom: 8px;
+    }
+
+    .env-table th,
+    .env-table td {
+      padding: 7px 10px;
+      text-align: right;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border-default);
+    }
+
+    .env-table th {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #666666;
+      border-bottom: 2px solid #cecece;
+    }
+
+    .env-table th:first-child,
+    .env-table td:first-child {
+      text-align: left;
+      white-space: normal;
+    }
+
+    .env-table tbody tr:hover { background: var(--bg-alt); }
+
+    .env-table tfoot td {
+      font-weight: 700;
+      border-top: 2px solid var(--bf-main);
+      border-bottom: none;
+    }
+
+    .env-table .num-neg { color: var(--dsfr-red); font-weight: 700; }
+
+    .pct-low { color: var(--bf-main); }
+    .pct-mid { color: var(--dsfr-orange); }
+    .pct-high { color: var(--dsfr-green); }
+    .pct-over { color: var(--dsfr-red); }
 
     /* ============ MODALE ============
-       Le conteneur (fond, panneau, en-tête, croix de fermeture) est désormais
-       le composant natif DSFR `fr-modal` : sa structure et son style viennent
-       de dsfr.min.css + dsfr.module.min.js, ils ne sont plus définis ici.
-       Seule la mise en forme du CONTENU injecté dans la modale reste custom. */
-    .modal-error {
-      background: #fdeceb;
-      border: 1px solid var(--dsfr-red);
-      color: var(--dsfr-red);
-      font-size: 0.85rem;
-      padding: 8px 12px;
-      border-radius: 4px;
-      margin-bottom: 14px;
-    }
-
+       Le conteneur (fond, panneau, en-tête, croix de fermeture) est le composant
+       natif DSFR `fr-modal` : sa structure et son style viennent de dsfr.min.css
+       + dsfr.module.min.js. Seule la mise en forme du CONTENU reste custom. */
     .form-row { margin-bottom: 14px; }
 
     .form-row label {
@@ -431,24 +545,6 @@
       color: var(--text-dark);
       margin-bottom: 4px;
     }
-
-    .form-row input[type="text"],
-    .form-row input[type="number"],
-    .form-row input[type="date"],
-    .form-row textarea {
-      width: 100%;
-      box-sizing: border-box;
-      border: 1px solid var(--border-default);
-      border-radius: 4px;
-      padding: 8px 10px;
-      font-size: 0.9rem;
-      font-family: inherit;
-    }
-
-    .form-row textarea { min-height: 70px; resize: vertical; }
-
-    .form-row-checkbox { display: flex; align-items: center; gap: 8px; }
-    .form-row-checkbox label { margin-bottom: 0; }
 
     .form-grid-2 {
       display: grid;
@@ -475,9 +571,6 @@
       padding-top: 14px;
       border-top: 1px dashed var(--border-default);
     }
-
-    /* .btn-primary / .btn-secondary supprimés : les boutons de la modale
-       utilisent désormais les classes natives fr-btn / fr-btn--secondary. */
 
     .modal-kpi-row {
       display: flex;
@@ -515,12 +608,32 @@
       color: #555555;
       white-space: nowrap;
     }
-    /* ============ BANDEAU D'EN-TÊTE (bloc marque + bouton imprimer) ============
-       Le bloc marque DSFR n'est correctement stylé qu'à l'intérieur d'un
-       conteneur .fr-header : on conserve donc le balisage complet du composant.
-       Le bouton imprimer est placé dans la même ligne (fr-header__body-row est
-       un conteneur flex), poussé à droite par margin-left:auto — plus robuste
-       en petite largeur que fr-header__tools, qui se replie sur mobile. */
+
+    /* ============ DIAGNOSTIC DE MAPPING ============
+       Après une refonte de structure, la panne la plus fréquente est une colonne
+       renommée que le widget ne retrouve plus : au lieu d'afficher 0 € en
+       silence, on nomme explicitement les colonnes manquantes. */
+    .mapping-warning {
+      background: var(--dsfr-orange-bg, #fff4ed);
+      border-left: 4px solid var(--dsfr-orange);
+      color: #5c2d00;
+      font-size: 0.85rem;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      border-radius: 4px;
+    }
+
+    .mapping-warning code {
+      background: rgba(0, 0, 0, 0.06);
+      padding: 0 4px;
+      border-radius: 2px;
+    }
+
+    /* ============ BANDEAU D'EN-TÊTE ============
+       Le bouton doit rester sur la ligne médiane du bloc marque quel que soit le
+       nombre de lignes du titre : on neutralise donc les alignements et le
+       padding asymétrique appliqués par le DSFR sur .fr-header__service, et on
+       centre explicitement la rangée. Sous 48em, le bouton passe à la ligne. */
     .fr-header,
     .fr-header__brand {
       filter: none !important;
@@ -533,35 +646,42 @@
       z-index: 999;
       background-color: #ffffff;
       margin: -16px -16px 0;
-	  width: auto;
+      width: auto;
     }
 
-    #dashboard-header .fr-header__body-row {
-      align-items: center;
-      gap: 16px;
-    }
-
-    /* Un tableau de bord occupe toute la largeur disponible du widget : on
-       neutralise le plafond de 78rem que le DSFR applique à .fr-container
-       au-delà de 78em de viewport. */
     #dashboard-header .fr-container,
     #dashboard-header .fr-container--fluid {
       max-width: none;
       width: 100%;
     }
 
-    #dashboard-header .header-actions {
-      margin-left: auto;
-      flex: 0 0 auto;
+    #dashboard-header .fr-header__body-row {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 16px;
     }
-	
-	#dashboard-header .header-actions button{
-		margin-right: 1rem;
-	}
 
-    /* Version compacte : ce bandeau coiffe un tableau de bord, pas une page de
-       contenu. On réduit le logo partenaire et l'échelle typographique du bloc
-       service pour ne pas manger la hauteur utile du widget. */
+    #dashboard-header .fr-header__brand {
+      flex: 1 1 auto;
+      min-width: 0;
+      align-items: center;
+    }
+
+    #dashboard-header .fr-header__brand-top { align-items: center; }
+
+    #dashboard-header .fr-header__service {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
+
+    #dashboard-header .header-actions {
+      flex: 0 0 auto;
+      align-self: center;
+      margin-left: auto;
+      margin-right: 1rem;
+    }
+
     #dashboard-header #logo-img {
       max-height: 5rem;
       width: auto;
@@ -579,12 +699,19 @@
       margin-top: 2px;
     }
 
-    #dashboard-header .fr-header__service {
-      padding-bottom: 0.5rem;
+    @media (max-width: 48em) {
+      #dashboard-header .fr-header__body-row { flex-wrap: wrap; }
+
+      #dashboard-header .header-actions {
+        width: 100%;
+        display: flex;
+        justify-content: flex-end;
+        margin-right: 0;
+      }
     }
 
     .btn-print svg {
-      margin-right:0.45rem;
+      margin-right: 0.45rem;
       flex-shrink: 0;
     }
 
@@ -594,9 +721,6 @@
     @media print {
       body { padding: 0; }
 
-      /* Le bandeau doit figurer sur le document imprimé : seul le bouton
-         d'action disparaît. Le sticky est neutralisé, sans quoi certains
-         navigateurs répètent ou tronquent l'en-tête entre les pages. */
       .header-actions { display: none; }
 
       #dashboard-header {
@@ -607,16 +731,15 @@
 
       dialog.fr-modal { display: none !important; }
 
-      /* Forcer l'impression des couleurs/fonds (désactivés par défaut par les navigateurs) */
       * {
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
       }
 
-      /* Éviter qu'une carte ou un bloc soit coupé au milieu par un saut de page */
       .project-block,
       .op-card,
       .histo-container,
+      .env-table-wrap,
       .kpi-card {
         break-inside: avoid;
       }
@@ -635,7 +758,7 @@
           <div class="fr-header__brand">
             <div class="fr-header__brand-top">
               <div class="fr-header__logo">
-                <p class="fr-logo" id="intitule-officiel">République<br>Française</p>
+                <p class="fr-logo">République<br>Française</p>
               </div>
               <div class="fr-header__operator" id="operator-section" hidden>
                 <img class="fr-responsive-img" src="" id="logo-img" alt="">
@@ -643,7 +766,7 @@
             </div>
             <div class="fr-header__service">
               <p class="fr-header__service-title" id="txt-titre">&nbsp;</p>
-              <p class="fr-header__service-tagline" id="txt-soustitre" hidden></p>
+              <p class="fr-header__service-tagline" id="txt-date-edition"></p>
             </div>
           </div>
           <div class="header-actions">
@@ -659,13 +782,11 @@
     </div>
   </header>
 
+  <div id="mapping-warning"></div>
   <div id="moa-banner"></div>
   <div id="kpis" class="kpi-grid"></div>
   <div id="content"></div>
 
-  <!-- Modale unique (composant natif DSFR fr-modal), réutilisée pour l'édition
-       d'une opération ou la synthèse d'un projet. Ouverte/fermée via l'API JS
-       DSFR (dsfr(el).modal.disclose() / .conceal()), voir openModal()/closeModal(). -->
   <dialog id="widget-modal" class="fr-modal" aria-labelledby="modal-title">
     <div class="fr-container fr-container--fluid fr-container-md">
       <div class="fr-grid-row fr-grid-row--center">
@@ -724,59 +845,85 @@
     });
 
     /* =========================================================================
-       CONFIGURATION — noms de colonnes Grist centralisés.
-       Un seul endroit à modifier si une colonne est renommée dans le document.
+       CONFIGURATION — colonnes de Op_programmation consommées par le widget.
+
+       Les identifiants ci-dessous sont ceux du schéma Grist actuel (vue Code) :
+       Grist envoie au widget les colonnes sous leur identifiant exact, casse
+       comprise. La comparaison reste tolérante à la casse et aux séparateurs
+       (voir getRecValue), mais PAS aux suffixes : c'est exactement ce qui
+       cassait `Montant_previsionnel` face à `Montant_Previsionnel_TTC` — le
+       prévisionnel était lu à 0, donc tous les taux à 0 %.
+
+       Les entrées marquées « précalculé » évitent un recalcul côté navigateur :
+       la valeur fait autorité côté document Grist, et le widget ne peut plus
+       diverger des formules métier.
        ========================================================================= */
     const FIELD = {
-      ANNEE: 'Annee_budgetaire',
-      PROJET: 'Projet',
-      ENVELOPPE_PROJET: 'Enveloppe_Projet',
-      MOA: 'Chef_de_projet_MOA',
-      PREV: 'Montant_previsionnel',
-      ENGAGE: 'Montant_engage',
-      RESTE: 'Reste_a_engager',
-      DATE_PREV: 'Date_previsionnelle',
-      DESCRIPTION: 'description_besoin',
-      INTITULE: 'Intitule',
-      ALERTE: 'Alerte',
-      STATUT: 'statut',
-      NATURE: 'nature_depense'
+      // Clés de regroupement (colonnes texte précalculées : les colonnes
+      // Reference / ReferenceList arrivent sous forme d'identifiants numériques)
+      ANNEE:        ['Annee_Budgetaire'],                    // Int (précalculé)
+      PROJET:       ['Projet_Intitule'],                     // Text (précalculé)
+      ENVELOPPE:    ['Enveloppe_Intitule'],                  // Text (précalculé)
+      MOA:          ['Chef_De_Projet_MOA_Intitule'],         // Text (précalculé)
+
+      // Montants
+      PREV:         ['Montant_Previsionnel_TTC'],
+      ENGAGE:       ['Montant_Engage_TTC'],
+      DEPENSE:      ['Montant_Depense_TTC'],
+      RESTE:        ['Reste_A_Engager'],                     // précalculé
+      RESTE_DEP:    ['Reste_A_Depenser'],                    // précalculé
+      RESTE_LIVRER: ['Reste_A_Livrer'],                      // précalculé
+
+      // Taux (précalculés, exprimés en 0..1 dans Grist)
+      TAUX_ENG:     ['Taux_D_Engagement'],
+      TAUX_EXEC:    ['Taux_D_Execution'],
+
+      // Calendrier de livraison
+      DATE_PREV:    ['Date_Previsionnelle'],
+      TRIMESTRE:    ['Trimestre_Previsionnel'],              // précalculé
+
+      // Libellés et statuts
+      DESCRIPTION:  ['Description_Besoin'],
+      INTITULE:     ['Intitule'],
+      STATUT:       ['Statut'],
+      NATURE:       ['Nature_Depense'],
+      ABANDONNEE:   ['Ligne_Abandonnee'],
+      ALERTE:       ['Alerte']
     };
 
+    // Colonnes dont l'absence rend le tableau de bord faux (et non seulement
+    // incomplet) : elles alimentent un bandeau de diagnostic au premier rendu.
+    const CHAMPS_CRITIQUES = [
+      ['Montant prévisionnel', FIELD.PREV],
+      ['Montant engagé', FIELD.ENGAGE],
+      ['Année budgétaire', FIELD.ANNEE],
+      ['Projet', FIELD.PROJET]
+    ];
+
     /* =========================================================================
-       BLOC MARQUE — intitulé officiel, logo, titre et sous-titre lus dans la
-       table de référence des textes, avec les mêmes noms de colonnes que les
-       widgets "page" (voir leur grist.ready({columns:[...]})).
+       BLOC MARQUE — lu dans Ref_textes_information.
 
-       Pourquoi pas le mapping de colonnes de Grist ? Parce que le mapping ne
-       s'applique qu'à la table SOURCE du widget, qui est ici la programmation.
-       On lit donc la table de référence via docApi.fetchTable(), et toute la
-       configuration passe par la chaîne de requête de l'URL du widget, saisie
-       dans "Enter Custom URL" du panneau Grist :
+       Colonnes réellement présentes dans le schéma : Page / Masque / Titre /
+       Sous_Titre / Baseline / Logo. Le sous-titre n'est plus lu : la ligne sous
+       le titre affiche désormais la DATE D'ÉDITION, seule information vraiment
+       utile sur un export PDF ou une impression.
+       (`Intitule_officiel` n'existe pas dans la table : la lecture a été retirée,
+       le bloc marque garde « République Française ».)
 
-         .../dashboard/index.html?page=Tableau%20de%20bord%20-%20Programmation
-
-       Paramètres reconnus, tous optionnels (valeur par défaut entre crochets) :
-         page          clé de la ligne à lire      [Tableau de bord - Programmation]
-         table         table de référence          [Ref_textes_information]
-         colPage       colonne clé                 [Page]
-         colTitre      titre principal             [nom_service]
-         colSousTitre  sous-titre                  [baseline]
-         colLogo       logo (Attachments)          [logo]
-         colIntitule   intitulé officiel           [intitule_officiel]
-
-       Attention : ce sont des chaînes de caractères. Un renommage de colonne
-       dans Grist ne les met pas à jour — vérifier la casse dans "Données brutes".
+       Paramètres d'URL reconnus, tous optionnels (défaut entre crochets) :
+         page      clé de la ligne à lire   [Tableau de bord - Programmation]
+         table     table de référence       [Ref_textes_information]
+         colPage   colonne clé              [Page]
+         colTitre  titre principal          [Titre]
+         colLogo   logo (Attachments)       [Logo]
        ========================================================================= */
     const params = new URLSearchParams(location.search);
 
     const REF_TABLE = params.get('table') || 'Ref_textes_information';
     const REF_FIELD = {
       PAGE: params.get('colPage') || 'Page',
-      TITRE: params.get('colTitre') || 'nom_service',
-      SOUS_TITRE: params.get('colSousTitre') || 'baseline',
-      LOGO: params.get('colLogo') || 'logo',
-      INTITULE: params.get('colIntitule') || 'intitule_officiel'
+      TITRE: params.get('colTitre') || 'Titre',
+      LOGO: params.get('colLogo') || 'Logo'
     };
 
     const CLE_PAGE_DEFAUT = 'Tableau de bord - Programmation';
@@ -788,11 +935,9 @@
 
     /* =========================================================================
        ÉTAT GLOBAL — mis à jour à chaque grist.onRecords().
-       Permet aux gestionnaires d'événements délégués (attachés une seule fois)
-       de toujours retrouver les données les plus récentes.
        ========================================================================= */
-    let recordsById = new Map();  // id de ligne -> enregistrement complet
-    let currentModel = [];        // modèle agrégé par année puis par projet
+    let recordsById = new Map();
+    let currentModel = [];
 
     /* =========================================================================
        UTILITAIRES DE LECTURE / FORMATAGE
@@ -808,18 +953,46 @@
       return fmtEUR.format(val);
     }
 
-    function getRecValue(rec, keyName) {
-      if (!rec) return null;
-      if (rec[keyName] !== undefined && rec[keyName] !== null) return rec[keyName];
+    function normKey(k) {
+      return String(k).toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
 
-      const target = keyName.toLowerCase().replace(/[^a-z0-9]/g, '');
-      for (const k of Object.keys(rec)) {
-        const cleanK = k.toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (cleanK === target && rec[k] !== undefined && rec[k] !== null) {
-          return rec[k];
+    /* Résolution tolérante d'une valeur :
+       1. nom exact, dans l'ordre des alias déclarés dans FIELD ;
+       2. à défaut, comparaison normalisée (casse et séparateurs ignorés).
+       Les chaînes vides sont traitées comme absentes : plusieurs formules Grist
+       du document renvoient '' au lieu de 0 sur les colonnes Numeric. */
+    function getRecValue(rec, keys) {
+      if (!rec) return null;
+      const candidats = Array.isArray(keys) ? keys : [keys];
+
+      for (const nom of candidats) {
+        const v = rec[nom];
+        if (v !== undefined && v !== null && v !== '') return v;
+      }
+      const cles = Object.keys(rec);
+      for (const nom of candidats) {
+        const cible = normKey(nom);
+        for (const k of cles) {
+          if (normKey(k) === cible) {
+            const v = rec[k];
+            if (v !== undefined && v !== null && v !== '') return v;
+          }
         }
       }
       return null;
+    }
+
+    function getNum(rec, keys) {
+      const v = getRecValue(rec, keys);
+      return typeof v === 'number' && isFinite(v) ? v : 0;
+    }
+
+    function hasField(rec, keys) {
+      if (!rec) return false;
+      const candidats = Array.isArray(keys) ? keys : [keys];
+      const cles = Object.keys(rec).map(normKey);
+      return candidats.some(nom => cles.includes(normKey(nom)));
     }
 
     function parseGristDate(val) {
@@ -857,9 +1030,7 @@
 
         s = s.replace(/\s*\([^)]*\)/g, '');
 
-        if (/^\d+$/.test(s)) {
-          return parseGristDate(parseInt(s, 10));
-        }
+        if (/^\d+$/.test(s)) return parseGristDate(parseInt(s, 10));
 
         const isoMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
         if (isoMatch) {
@@ -883,8 +1054,21 @@
       return d ? d.toLocaleDateString('fr-FR') : 'N/C';
     }
 
-    function getQuarterKey(dateVal) {
-      const d = parseGristDate(dateVal);
+    function fmtPct(ratio) {
+      if (ratio === null || ratio === undefined || !isFinite(ratio)) return '0 %';
+      return Math.round(ratio * 100) + ' %';
+    }
+
+    /* Trimestre : on lit d'abord la colonne précalculée Trimestre_Previsionnel
+       (formule Grist, source de vérité), et on ne retombe sur l'analyse de la
+       date que si la colonne est absente ou vide. */
+    function getQuarterKey(rec) {
+      const t = getRecValue(rec, FIELD.TRIMESTRE);
+      if (typeof t === 'string') {
+        const m = t.trim().toUpperCase().match(/T\s*([1-4])/);
+        if (m) return 'T' + m[1];
+      }
+      const d = parseGristDate(getRecValue(rec, FIELD.DATE_PREV));
       if (!d) return 'NC';
       const month = d.getMonth();
       if (month < 3) return 'T1';
@@ -893,76 +1077,121 @@
       return 'T4';
     }
 
+    /* Année budgétaire : Op_programmation.Annee_Budgetaire est un entier recopié
+       depuis l'enveloppe. On reste tolérant aux anciens formats (colonne Date,
+       ou texte contenant l'année). */
     function getAnnee(rec) {
       const val = getRecValue(rec, FIELD.ANNEE);
       if (val === null || val === undefined || val === '') return 'Non renseignée';
 
-      const d = parseGristDate(val);
-      if (d && !isNaN(d.getFullYear())) return d.getFullYear().toString();
+      if (typeof val === 'number' && val >= 1900 && val <= 2100) return String(val);
 
-      const str = String(val);
-      const m = str.match(/(19|20)\d{2}/);
-      return m ? m[0] : str;
+      const d = parseGristDate(val);
+      if (d && !isNaN(d.getFullYear())) return String(d.getFullYear());
+
+      const m = String(val).match(/(19|20)\d{2}/);
+      return m ? m[0] : String(val);
     }
 
+    /* Projet : Op_programmation.Projet est une Reference, transmise par Grist
+       sous forme d'identifiant numérique — inutilisable comme libellé. On lit
+       donc la colonne texte précalculée Projet_Intitule. */
     function getProjet(rec) {
-      const val = getRecValue(rec, FIELD.PROJET) || getRecValue(rec, FIELD.ENVELOPPE_PROJET);
-      if (!val) return 'Projet non spécifié';
-      if (typeof val === 'object') return val.Intitule || val.nom || val.Projet || 'Projet non spécifié';
+      const val = getRecValue(rec, FIELD.PROJET);
+      if (val === null || val === undefined) return 'Projet non spécifié';
+      if (typeof val === 'string') return val;
+      if (typeof val === 'number') return `Projet #${val}`;
+      if (typeof val === 'object') {
+        return val.Intitule || val.nom || val.Projet || 'Projet non spécifié';
+      }
       return String(val);
     }
 
+    /* MOA : idem, on lit le texte précalculé (« Prénom Nom (Structure) »
+       concaténé côté Grist) ; le parcours d'objets ne sert plus qu'au repli. */
     function extractMoaNames(rec) {
       const val = getRecValue(rec, FIELD.MOA);
       if (!val) return [];
-      const names = [];
 
+      if (typeof val === 'string') {
+        return val.split(/\s*[;,]\s*/).map(s => s.trim()).filter(Boolean);
+      }
+
+      const names = [];
       const parseItem = (item) => {
         if (!item) return;
         if (typeof item === 'string' && item.trim()) names.push(item.trim());
+        else if (Array.isArray(item)) item.forEach(parseItem);
         else if (typeof item === 'object') {
-          const name = item.nom || item.name || item.Intitule || item.label || item.Nom;
+          const name = item.Intitule || item.nom || item.name || item.label || item.Nom;
           if (name) names.push(String(name).trim());
-          else if (Array.isArray(item)) item.forEach(parseItem);
         }
       };
+      parseItem(val);
 
-      if (Array.isArray(val)) val.forEach(parseItem);
-      else parseItem(val);
-
-      return [...new Set(names)].filter(n => n.toLowerCase() !== 'non renseigné' && n.toLowerCase() !== 'n/c');
+      return [...new Set(names)].filter(n => {
+        const l = n.toLowerCase();
+        return l !== 'non renseigné' && l !== 'n/c' && l !== 'l';
+      });
     }
 
-    // Renvoie le nom du champ texte réellement utilisé pour le titre d'une opération
-    // (certaines lignes utilisent description_besoin, d'autres Intitule).
-    function getTitleFieldName(rec) {
-      return getRecValue(rec, FIELD.DESCRIPTION) !== null ? FIELD.DESCRIPTION : FIELD.INTITULE;
+    /* Enveloppe : Enveloppe_Intitule vaut déjà « Projet - Année » côté Grist.
+       Le repli reconstruit la même clé si la colonne n'est pas transmise, pour
+       que la synthèse reste cohérente au lieu de tout regrouper sous un vide. */
+    function getEnveloppe(rec, projet, annee) {
+      const val = getRecValue(rec, FIELD.ENVELOPPE);
+      if (typeof val === 'string' && val.trim()) return val.trim();
+      return `${projet} - ${annee}`;
     }
 
     function getTitleText(rec) {
-      return getRecValue(rec, getTitleFieldName(rec)) || '(Sans description)';
+      return getRecValue(rec, FIELD.DESCRIPTION)
+          || getRecValue(rec, FIELD.INTITULE)
+          || '(Sans description)';
+    }
+
+    function isAbandonnee(rec) {
+      return !!getRecValue(rec, FIELD.ABANDONNEE);
+    }
+
+    /* Alerte : la colonne Op_programmation.Alerte fait autorité, mais seulement
+       si elle porte une valeur exploitable. Une formule en échec est transmise
+       par Grist sous forme de cellule d'erreur (`['E', 'NameError', …]`), qui
+       est *truthy* en JavaScript : un simple `!!` allumerait le badge sur toutes
+       les lignes concernées. On n'accepte donc qu'un booléen ou un nombre, et on
+       retombe sinon sur le critère de la formule, à l'identique.
+       L'abandon est testé en premier : les deux badges s'excluent par
+       construction, une ligne hors agrégats ne peut pas être en dépassement. */
+    function hasAlerte(rec) {
+      if (isAbandonnee(rec)) return false;
+      const explicite = getRecValue(rec, FIELD.ALERTE);
+      if (typeof explicite === 'boolean' || typeof explicite === 'number') {
+        return !!explicite;
+      }
+      return getNum(rec, FIELD.ENGAGE) > getNum(rec, FIELD.PREV) + 0.01;
     }
 
     function createEmptyQuarters() {
       return {
-        T1: { prev: 0, eng: 0, label: 'T1' },
-        T2: { prev: 0, eng: 0, label: 'T2' },
-        T3: { prev: 0, eng: 0, label: 'T3' },
-        T4: { prev: 0, eng: 0, label: 'T4' },
-        NC: { prev: 0, eng: 0, label: 'H.D.' }
+        T1: { prev: 0, eng: 0, dep: 0, label: 'T1' },
+        T2: { prev: 0, eng: 0, dep: 0, label: 'T2' },
+        T3: { prev: 0, eng: 0, dep: 0, label: 'T3' },
+        T4: { prev: 0, eng: 0, dep: 0, label: 'T4' },
+        NC: { prev: 0, eng: 0, dep: 0, label: 'H.D.' }
       };
     }
 
-    function addRecordToQuarters(quarters, rec, prev, eng) {
-      const qKey = getQuarterKey(getRecValue(rec, FIELD.DATE_PREV));
+    function addRecordToQuarters(quarters, rec, prev, eng, dep) {
+      const qKey = getQuarterKey(rec);
       quarters[qKey].prev += prev;
       quarters[qKey].eng += eng;
+      quarters[qKey].dep += dep;
     }
 
     /* =========================================================================
-       CONSTRUCTION DU MODÈLE AGRÉGÉ
-       Une seule fonction produit la structure Année > Projet > Opérations,
-       réutilisée à la fois pour le rendu principal et pour les modales.
+       CONSTRUCTION DU MODÈLE AGRÉGÉ — Année > Projet > Opérations.
+       Les lignes abandonnées sont AFFICHÉES mais EXCLUES des agrégats, comme le
+       font les formules Op_enveloppes.Montant_* (filtre `if not l.Ligne_Abandonnee`).
        ========================================================================= */
     function buildModel(records) {
       const byYear = new Map();
@@ -970,24 +1199,51 @@
       records.forEach(rec => {
         const annee = getAnnee(rec);
         const projet = getProjet(rec);
-        const prev = getRecValue(rec, FIELD.PREV) || 0;
-        const eng = getRecValue(rec, FIELD.ENGAGE) || 0;
+        const abandon = isAbandonnee(rec);
+
+        const prev = abandon ? 0 : getNum(rec, FIELD.PREV);
+        const eng = abandon ? 0 : getNum(rec, FIELD.ENGAGE);
+        const dep = abandon ? 0 : getNum(rec, FIELD.DEPENSE);
 
         if (!byYear.has(annee)) {
-          byYear.set(annee, { annee, prev: 0, eng: 0, quarters: createEmptyQuarters(), projectsByName: new Map() });
+          byYear.set(annee, {
+            annee, prev: 0, eng: 0, dep: 0, abandons: 0,
+            quarters: createEmptyQuarters(),
+            projectsByName: new Map(),
+            envelopesByName: new Map()
+          });
         }
         const yearEntry = byYear.get(annee);
         yearEntry.prev += prev;
         yearEntry.eng += eng;
-        addRecordToQuarters(yearEntry.quarters, rec, prev, eng);
+        yearEntry.dep += dep;
+        if (abandon) yearEntry.abandons += 1;
+        addRecordToQuarters(yearEntry.quarters, rec, prev, eng, dep);
+
+        const nomEnveloppe = getEnveloppe(rec, projet, annee);
+        if (!yearEntry.envelopesByName.has(nomEnveloppe)) {
+          yearEntry.envelopesByName.set(nomEnveloppe, {
+            nom: nomEnveloppe, prev: 0, eng: 0, dep: 0, lignes: 0
+          });
+        }
+        const envEntry = yearEntry.envelopesByName.get(nomEnveloppe);
+        envEntry.prev += prev;
+        envEntry.eng += eng;
+        envEntry.dep += dep;
+        if (!abandon) envEntry.lignes += 1;
 
         if (!yearEntry.projectsByName.has(projet)) {
-          yearEntry.projectsByName.set(projet, { projet, prev: 0, eng: 0, quarters: createEmptyQuarters(), moas: new Set(), records: [] });
+          yearEntry.projectsByName.set(projet, {
+            projet, prev: 0, eng: 0, dep: 0, abandons: 0,
+            quarters: createEmptyQuarters(), moas: new Set(), records: []
+          });
         }
         const projEntry = yearEntry.projectsByName.get(projet);
         projEntry.prev += prev;
         projEntry.eng += eng;
-        addRecordToQuarters(projEntry.quarters, rec, prev, eng);
+        projEntry.dep += dep;
+        if (abandon) projEntry.abandons += 1;
+        addRecordToQuarters(projEntry.quarters, rec, prev, eng, dep);
         extractMoaNames(rec).forEach(m => projEntry.moas.add(m));
         projEntry.records.push(rec);
       });
@@ -1000,12 +1256,16 @@
 
       return sortedYears.map(year => ({
         ...year,
-        projects: [...year.projectsByName.values()].sort((a, b) => a.projet.localeCompare(b.projet, 'fr'))
+        projects: [...year.projectsByName.values()].sort((a, b) => a.projet.localeCompare(b.projet, 'fr')),
+        // Tri par prévisionnel décroissant : la synthèse sert à repérer les
+        // enveloppes qui pèsent, pas à retrouver un nom (les blocs projet en
+        // dessous sont, eux, triés alphabétiquement).
+        envelopes: [...year.envelopesByName.values()].sort((a, b) => b.prev - a.prev)
       }));
     }
 
     /* =========================================================================
-       RENDU — HISTOGRAMME DE SAISONNALITÉ (inchangé, réutilisé partout)
+       RENDU — HISTOGRAMME DE SAISONNALITÉ (3 séries : prévu / engagé / consommé)
        ========================================================================= */
     function renderBarStyle(val, maxVal) {
       if (!val || val <= 0) return 'height: 0%; min-height: 0px;';
@@ -1015,12 +1275,11 @@
 
     function renderHistogramHtml(title, quartersData, isGlobal = false) {
       const activeKeys = ['T1', 'T2', 'T3', 'T4'];
-      if (quartersData.NC && (quartersData.NC.prev > 0 || quartersData.NC.eng > 0)) {
-        activeKeys.push('NC');
-      }
+      const nc = quartersData.NC;
+      if (nc && (nc.prev > 0 || nc.eng > 0 || nc.dep > 0)) activeKeys.push('NC');
 
       const maxVal = Math.max(
-        ...activeKeys.map(k => Math.max(quartersData[k].prev, quartersData[k].eng)),
+        ...activeKeys.map(k => Math.max(quartersData[k].prev, quartersData[k].eng, quartersData[k].dep)),
         1
       );
 
@@ -1034,12 +1293,14 @@
             <div class="histo-bars">
               <div class="histo-bar bar-prev" style="${renderBarStyle(q.prev, maxVal)}" title="Prévu : ${fmtEUR.format(q.prev)}"></div>
               <div class="histo-bar bar-eng" style="${renderBarStyle(q.eng, maxVal)}" title="Engagé : ${fmtEUR.format(q.eng)}"></div>
+              <div class="histo-bar bar-dep" style="${renderBarStyle(q.dep, maxVal)}" title="Consommé (service fait) : ${fmtEUR.format(q.dep)}"></div>
             </div>
           </div>`;
         labelsRowHtml += `
           <div class="histo-label-col">
             <div class="histo-label">${q.label}</div>
             <div class="histo-subtext">${fmtCompactEUR(q.eng)} / ${fmtCompactEUR(q.prev)}</div>
+            ${q.dep > 0 ? `<div class="histo-subtext">SF ${fmtCompactEUR(q.dep)}</div>` : ''}
           </div>`;
       });
 
@@ -1050,6 +1311,7 @@
             <div class="histo-legend">
               <div class="legend-item"><div class="legend-box prev"></div> Prévu</div>
               <div class="legend-item"><div class="legend-box eng"></div> Engagé</div>
+              <div class="legend-item"><div class="legend-box dep"></div> Consommé</div>
             </div>
           </div>
           <div class="histo-chart">
@@ -1061,9 +1323,6 @@
 
     /* =========================================================================
        RENDU — CARTES D'OPÉRATION / BLOCS PROJET / BLOCS ANNÉE
-       Les valeurs issues de Grist (titre, statut, nature) passent par
-       un <span> peuplé en textContent après coup pour éviter toute
-       interprétation de balises HTML accidentelle dans le contenu métier.
        ========================================================================= */
     function escapeHtml(str) {
       return String(str)
@@ -1073,50 +1332,82 @@
         .replace(/"/g, '&quot;');
     }
 
+    /* part      : longueur de la barre, toujours rapportée au prévisionnel
+       taux/base : le pourcentage métier et le montant auquel il se rapporte */
+    function renderGauge(label, part, taux, base, variante, depassement) {
+      const pct = Math.min(Math.max((part || 0) * 100, 0), 100);
+      return `
+        <div class="gauge-row">
+          <span class="gauge-label">${label}</span>
+          <div class="progress-bar" role="img" aria-label="${label} : ${fmtPct(taux)} ${base}">
+            <div class="progress-fill ${variante} ${depassement ? 'over' : ''}" style="width: ${pct.toFixed(1)}%"></div>
+          </div>
+          <span class="gauge-meta"><strong>${fmtPct(taux)}</strong> ${base}</span>
+        </div>`;
+    }
+
     function renderOperationCard(rec) {
-      const prev = getRecValue(rec, FIELD.PREV) || 0;
-      const engage = getRecValue(rec, FIELD.ENGAGE) || 0;
-      const re = getRecValue(rec, FIELD.RESTE);
-      const reste = (re !== null && re !== undefined) ? re : (prev - engage);
+      const prev = getNum(rec, FIELD.PREV);
+      const engage = getNum(rec, FIELD.ENGAGE);
+      const depense = getNum(rec, FIELD.DEPENSE);
 
-      const opPct = prev > 0 ? Math.round((engage / prev) * 100) : 0;
-      const barPct = Math.min(opPct, 100);
-      const textColor = barPct > 50 ? '#ffffff' : '#161616';
+      // Restes : on préfère les colonnes précalculées, le repli n'est là que
+      // pour un document dont les formules ne seraient pas encore déployées.
+      const resteVal = getRecValue(rec, FIELD.RESTE);
+      const reste = typeof resteVal === 'number' ? resteVal : (prev - engage);
 
-      const titleText = getTitleText(rec);
-      const alerte = getRecValue(rec, FIELD.ALERTE);
+      // Taux : Taux_D_Engagement / Taux_D_Execution sont déjà calculés en 0..1
+      // côté Grist (avec la protection contre la division par zéro).
+      const tauxEngVal = getRecValue(rec, FIELD.TAUX_ENG);
+      const tauxEng = typeof tauxEngVal === 'number' ? tauxEngVal : (prev > 0 ? engage / prev : 0);
+      const tauxExecVal = getRecValue(rec, FIELD.TAUX_EXEC);
+      const tauxExec = typeof tauxExecVal === 'number' ? tauxExecVal : (engage > 0 ? depense / engage : 0);
+
+      // Longueurs de barre : toujours sur l'échelle du prévisionnel. Sans
+      // prévisionnel, un engagement quelconque remplit la barre — c'est bien un
+      // dépassement (dépense non budgétée), signalé en rouge par `alerte`.
+      const partEng = prev > 0 ? engage / prev : (engage > 0 ? 1 : 0);
+      const partDep = prev > 0 ? depense / prev : (depense > 0 ? 1 : 0);
+
+      const abandon = isAbandonnee(rec);
+      const alerte = hasAlerte(rec);
       const statut = getRecValue(rec, FIELD.STATUT);
       const nature = getRecValue(rec, FIELD.NATURE) || 'N/C';
+      const trimestre = getQuarterKey(rec);
+      const livraison = trimestre === 'NC'
+        ? 'non datée'
+        : `${trimestre} · ${formatDate(getRecValue(rec, FIELD.DATE_PREV))}`;
 
       return `
-        <div class="op-card ${alerte ? 'has-alert' : ''}" data-action="open-op" data-op-id="${rec.id}">
+        <div class="op-card ${alerte ? 'has-alert' : ''} ${abandon ? 'is-abandoned' : ''}" data-action="open-op" data-op-id="${rec.id}">
           <div class="op-header">
-            <h4 class="op-title">${escapeHtml(titleText)}</h4>
+            <h4 class="op-title">${escapeHtml(getTitleText(rec))}</h4>
             <div class="badge-group">
-              ${alerte ? '<span class="fr-badge fr-badge--sm fr-badge--error">Alerte</span>' : ''}
+              ${abandon ? '<span class="fr-badge fr-badge--sm fr-badge--grey">Abandonnée</span>' : ''}
+              ${alerte ? '<span class="fr-badge fr-badge--sm fr-badge--error">Dépassement</span>' : ''}
               ${statut ? `<span class="fr-badge fr-badge--sm fr-badge--info">${escapeHtml(statut)}</span>` : ''}
             </div>
           </div>
 
           <div class="budget-summary">
             <span><strong>Engagé :</strong> ${fmtEUR.format(engage)} / ${fmtEUR.format(prev)}</span>
-            <span><strong>Reste :</strong> ${fmtEUR.format(reste)}</span>
+            <span><strong>Reste à engager :</strong> ${fmtEUR.format(reste)}</span>
           </div>
 
-          <div class="progress-bar">
-            <div class="progress-fill ${engage > prev ? 'over' : ''}" style="width: ${barPct}%"></div>
-            <span class="progress-text" style="color: ${textColor}">${opPct}%</span>
+          <div class="gauges">
+            ${renderGauge('Engagement', partEng, tauxEng, 'du prévisionnel', 'fill-eng', alerte)}
+            ${renderGauge('Exécution', partDep, tauxExec, "de l'engagé", 'fill-exec', depense > engage + 0.01)}
           </div>
 
           <div class="op-footer">
             <span>Nature : ${escapeHtml(nature)}</span>
-            <span>Date prév. : ${formatDate(getRecValue(rec, FIELD.DATE_PREV))}</span>
+            <span>Livraison prévue : ${livraison}</span>
           </div>
         </div>`;
     }
 
     function renderProjectBlock(project, yearIdx, projectIdx, showMoa) {
-      const pPct = project.prev > 0 ? Math.round((project.eng / project.prev) * 100) : 0;
+      const pPct = project.prev > 0 ? project.eng / project.prev : 0;
       const projMoaText = [...project.moas].join(', ');
 
       const opsHtml = project.records.map(renderOperationCard).join('');
@@ -1130,9 +1421,10 @@
                 Projet : ${escapeHtml(project.projet)}
               </h3>
               ${showMoa && projMoaText ? `<div class="project-moa"><strong>Chef de projet MOA :</strong> ${escapeHtml(projMoaText)}</div>` : ''}
+              ${project.abandons ? `<div class="project-moa">${project.abandons} ligne(s) abandonnée(s), hors totaux</div>` : ''}
             </div>
             <div class="project-header-side">
-              <span class="project-stats">Engagé : ${fmtEUR.format(project.eng)} / ${fmtEUR.format(project.prev)} (${pPct}%)</span>
+              <span class="project-stats">Engagé : ${fmtEUR.format(project.eng)} / ${fmtEUR.format(project.prev)} (${fmtPct(pPct)})</span>
             </div>
           </div>
 
@@ -1142,8 +1434,62 @@
         </div>`;
     }
 
+    /* Synthèse des enveloppes d'une année. Masquée s'il n'y en a qu'une : la
+       ligne d'en-tête de l'année porte alors déjà exactement la même
+       information, et le tableau de bord doit rester lisible. */
+    function renderEnvelopeTable(year) {
+      if (!year.envelopes || year.envelopes.length < 2) return '';
+
+      const ligne = (env) => {
+        const reste = env.prev - env.eng;
+        const tEng = env.prev > 0 ? env.eng / env.prev : 0;
+        const tExec = env.eng > 0 ? env.dep / env.eng : 0;
+        return `
+          <tr>
+            <td>${escapeHtml(env.nom)}</td>
+            <td>${fmtEUR.format(env.prev)}</td>
+            <td>${fmtEUR.format(env.eng)}</td>
+            <td class="${reste < 0 ? 'num-neg' : ''}">${fmtEUR.format(reste)}</td>
+            <td class="${pctTextClass(tEng)}">${fmtPct(tEng)}</td>
+            <td class="${pctTextClass(tExec)}">${fmtPct(tExec)}</td>
+          </tr>`;
+      };
+
+      const totalReste = year.prev - year.eng;
+      const totalEng = year.prev > 0 ? year.eng / year.prev : 0;
+      const totalExec = year.eng > 0 ? year.dep / year.eng : 0;
+
+      return `
+        <div class="env-table-wrap">
+          <table class="env-table">
+            <caption>Synthèse des enveloppes ${escapeHtml(year.annee)} (${year.envelopes.length})</caption>
+            <thead>
+              <tr>
+                <th scope="col">Enveloppe</th>
+                <th scope="col">Prévisionnel</th>
+                <th scope="col">Engagé</th>
+                <th scope="col">Reste à engager</th>
+                <th scope="col">Engagement<br>/ prévisionnel</th>
+                <th scope="col">Exécution<br>/ engagé</th>
+              </tr>
+            </thead>
+            <tbody>${year.envelopes.map(ligne).join('')}</tbody>
+            <tfoot>
+              <tr>
+                <td>Total ${escapeHtml(year.annee)}</td>
+                <td>${fmtEUR.format(year.prev)}</td>
+                <td>${fmtEUR.format(year.eng)}</td>
+                <td class="${totalReste < 0 ? 'num-neg' : ''}">${fmtEUR.format(totalReste)}</td>
+                <td class="${pctTextClass(totalEng)}">${fmtPct(totalEng)}</td>
+                <td class="${pctTextClass(totalExec)}">${fmtPct(totalExec)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>`;
+    }
+
     function renderYearBlock(year, yearIdx, showMoa) {
-      const yPct = year.prev > 0 ? Math.round((year.eng / year.prev) * 100) : 0;
+      const yPct = year.prev > 0 ? year.eng / year.prev : 0;
 
       const projectsHtml = year.projects
         .map((project, projectIdx) => renderProjectBlock(project, yearIdx, projectIdx, showMoa))
@@ -1152,17 +1498,32 @@
       return `
         <div class="year-block">
           <div class="year-header">
-            <h2 class="year-title">Année Budgétaire ${escapeHtml(year.annee)}</h2>
-            <span class="year-stats">Engagé : ${fmtEUR.format(year.eng)} / ${fmtEUR.format(year.prev)} (${yPct}%)</span>
+            <h2 class="year-title">Année budgétaire ${escapeHtml(year.annee)}</h2>
+            <span class="year-stats">Engagé : ${fmtEUR.format(year.eng)} / ${fmtEUR.format(year.prev)} (${fmtPct(yPct)}) · Consommé : ${fmtEUR.format(year.dep)}</span>
           </div>
           ${renderHistogramHtml(`Saisonnalité globale des engagements ${escapeHtml(year.annee)}`, year.quarters, true)}
+          ${renderEnvelopeTable(year)}
           ${projectsHtml}
         </div>`;
     }
 
     /* =========================================================================
-       KPIs GLOBAUX + BANNIÈRE MOA
+       KPIs GLOBAUX + BANNIÈRE MOA + DIAGNOSTIC DE MAPPING
        ========================================================================= */
+    function renderMappingWarning(records) {
+      const echantillon = records[0];
+      const manquants = CHAMPS_CRITIQUES
+        .filter(([, keys]) => !hasField(echantillon, keys))
+        .map(([libelle, keys]) => `${libelle} (<code>${escapeHtml(keys[0])}</code>)`);
+
+      if (!manquants.length) return '';
+      return `<div class="mapping-warning">
+        <strong>Colonnes introuvables dans la table source :</strong> ${manquants.join(', ')}.
+        Les totaux correspondants sont affichés à 0. Vérifiez les identifiants de colonnes
+        dans « Données brutes », puis alignez la constante <code>FIELD</code> du widget.
+      </div>`;
+    }
+
     function renderMoaBanner(records) {
       const globalMoas = new Set();
       records.forEach(r => extractMoaNames(r).forEach(m => globalMoas.add(m)));
@@ -1177,85 +1538,65 @@
       return '';
     }
 
-    function renderGlobalKpis(records) {
-      let tPrev = 0, tEngage = 0, tReste = 0;
-      records.forEach(r => {
-        const p = getRecValue(r, FIELD.PREV) || 0;
-        const e = getRecValue(r, FIELD.ENGAGE) || 0;
-        const re = getRecValue(r, FIELD.RESTE);
-        tPrev += p;
-        tEngage += e;
-        tReste += (re !== null && re !== undefined ? re : (p - e));
-      });
+    function pctClassFor(ratio) {
+      const pct = ratio * 100;
+      if (pct > 100) return 'kpi-pct-over';
+      if (pct >= 85) return 'kpi-pct-high';
+      if (pct >= 50) return 'kpi-pct-mid';
+      return 'kpi-pct-low';
+    }
 
-      const pctGlobal = tPrev > 0 ? Math.round((tEngage / tPrev) * 100) : 0;
-      let pctClass = 'kpi-pct-low';
-      if (pctGlobal > 100) pctClass = 'kpi-pct-over';
-      else if (pctGlobal >= 85) pctClass = 'kpi-pct-high';
-      else if (pctGlobal >= 50) pctClass = 'kpi-pct-mid';
+    // Mêmes seuils, en simple couleur de texte (tableau de synthèse).
+    function pctTextClass(ratio) {
+      return pctClassFor(ratio).replace('kpi-', '');
+    }
+
+    function renderGlobalKpis(model) {
+      let tPrev = 0, tEngage = 0, tDepense = 0;
+      model.forEach(year => {
+        tPrev += year.prev;
+        tEngage += year.eng;
+        tDepense += year.dep;
+      });
+      const tReste = tPrev - tEngage;
+
+      const tauxEng = tPrev > 0 ? tEngage / tPrev : 0;
+      const tauxExec = tEngage > 0 ? tDepense / tEngage : 0;
 
       return `
         <div class="kpi-card kpi-prev">
-          <div class="kpi-title">Prévisionnel Total</div>
+          <div class="kpi-title">Prévisionnel</div>
           <div class="kpi-value">${fmtEUR.format(tPrev)}</div>
+          <div class="kpi-hint">Hors lignes abandonnées</div>
         </div>
         <div class="kpi-card kpi-engage">
-          <div class="kpi-title">Total Engagé</div>
+          <div class="kpi-title">Total engagé</div>
           <div class="kpi-value">${fmtEUR.format(tEngage)}</div>
+          <div class="kpi-hint">Commandes rattachées</div>
         </div>
         <div class="kpi-card kpi-reste">
-          <div class="kpi-title">Reste à Engager</div>
+          <div class="kpi-title">Reste à engager</div>
           <div class="kpi-value">${fmtEUR.format(tReste)}</div>
         </div>
-        <div class="kpi-card ${pctClass}">
-          <div class="kpi-title">Taux d'Engagement</div>
-          <div class="kpi-value">${pctGlobal}%</div>
+        <div class="kpi-card ${pctClassFor(tauxEng)}">
+          <div class="kpi-title">Taux d'engagement</div>
+          <div class="kpi-value">${fmtPct(tauxEng)}</div>
+          <div class="kpi-hint">Engagé / prévisionnel</div>
+        </div>
+        <div class="kpi-card ${pctClassFor(tauxExec)}">
+          <div class="kpi-title">Taux d'exécution</div>
+          <div class="kpi-value">${fmtPct(tauxExec)}</div>
+          <div class="kpi-hint">Consommé / engagé</div>
         </div>`;
     }
 
     /* =========================================================================
-       THÈME — force le clair via l'API DSFR (voir explication dans page-couverture)
-       ========================================================================= */
-    /* =========================================================================
-       THÈME — force le clair via l'API DSFR et verrouille contre toute réapplication
-       ultérieure du sombre (Grist injecte data-grist-theme/data-grist-appearance sur
-       <html> quand l'espace Grist hôte est en thème sombre, ce qui peut faire repasser
-       data-fr-theme à "dark" après notre premier forçage — voir page-couverture pour le
-       détail des deux mécanismes en jeu).
-       ========================================================================= */
-    function forceLightScheme() {
-      if (window.dsfr) {
-        window.dsfr(document.documentElement).scheme.scheme = 'light';
-      } else {
-        document.documentElement.setAttribute('data-fr-theme', 'light');
-        document.documentElement.setAttribute('data-fr-scheme', 'light');
-        document.documentElement.style.colorScheme = 'light';
-      }
-    }
-    if (window.dsfr) {
-      forceLightScheme();
-    } else {
-      document.addEventListener('dsfr:ready', forceLightScheme, { once: true });
-    }
-    new MutationObserver(() => {
-      if (document.documentElement.getAttribute('data-fr-theme') !== 'light') {
-        forceLightScheme();
-      }
-    }).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-fr-theme', 'data-fr-scheme', 'data-grist-theme', 'data-grist-appearance']
-    });
-
-    /* =========================================================================
-       MODALE — logique d'ouverture / fermeture
+       MODALE — ouverture / fermeture
        ========================================================================= */
     const modalEl = document.getElementById('widget-modal');
     const modalTitleEl = document.getElementById('modal-title');
     const modalBodyEl = document.getElementById('modal-body');
 
-    // Récupère l'instance DSFR associée à la modale, une fois le module DSFR chargé.
-    // `window.dsfr` n'existe qu'après l'exécution de dsfr.module.min.js (type="module",
-    // donc potentiellement après ce script) : on y accède à la demande, pas au chargement.
     function getModalInstance() {
       if (typeof window.dsfr !== 'function') return null;
       return window.dsfr(modalEl);
@@ -1265,77 +1606,84 @@
       modalTitleEl.textContent = titleText;
       modalBodyEl.innerHTML = bodyHtml;
       const instance = getModalInstance();
-      if (instance) {
-        instance.modal.disclose();
-      } else {
-        // Filet de sécurité si le module DSFR n'est pas encore initialisé.
-        modalEl.showModal();
-      }
+      if (instance) instance.modal.disclose();
+      else modalEl.showModal();
       const firstInput = modalBodyEl.querySelector('input, textarea, button');
       if (firstInput) firstInput.focus();
     }
 
     function closeModal() {
       const instance = getModalInstance();
-      if (instance) {
-        instance.modal.conceal();
-      } else {
-        modalEl.close();
-      }
+      if (instance) instance.modal.conceal();
+      else modalEl.close();
       modalBodyEl.innerHTML = '';
     }
 
-    function showModalError(message) {
-      let errorEl = modalBodyEl.querySelector('.modal-error');
-      if (!errorEl) {
-        errorEl = document.createElement('div');
-        errorEl.className = 'modal-error';
-        modalBodyEl.prepend(errorEl);
-      }
-      errorEl.textContent = message;
-    }
-
-    /* ---- Modale d'aperçu (lecture seule) d'une opération ------------------
-       L'édition réelle est déléguée à un widget Grist natif "Card" / "Card List"
-       lié à ce widget via l'option "Select By" (voir grist.setCursorPos ci-dessous
-       dans selectRecord()). Cette modale ne fait qu'un rappel synthétique. ------ */
+    /* ---- Aperçu (lecture seule) d'une ligne de programmation --------------
+       L'édition est déléguée à un widget Grist natif « Card » lié par
+       « Select By » (voir selectRecord()). Cette modale ne fait qu'un rappel. */
     function renderOperationPreview(rec) {
-      const titleText = getTitleText(rec);
+      const prev = getNum(rec, FIELD.PREV);
+      const engage = getNum(rec, FIELD.ENGAGE);
+      const depense = getNum(rec, FIELD.DEPENSE);
+
+      const lireOuCalculer = (keys, fallback) => {
+        const v = getRecValue(rec, keys);
+        return typeof v === 'number' ? v : fallback;
+      };
+      const reste = lireOuCalculer(FIELD.RESTE, prev - engage);
+      const resteDep = lireOuCalculer(FIELD.RESTE_DEP, prev - depense);
+      const resteLivrer = lireOuCalculer(FIELD.RESTE_LIVRER, engage - depense);
+      const tauxEng = lireOuCalculer(FIELD.TAUX_ENG, prev > 0 ? engage / prev : 0);
+      const tauxExec = lireOuCalculer(FIELD.TAUX_EXEC, engage > 0 ? depense / engage : 0);
+
       const statut = getRecValue(rec, FIELD.STATUT) || 'N/C';
       const nature = getRecValue(rec, FIELD.NATURE) || 'N/C';
-      const prev = getRecValue(rec, FIELD.PREV) || 0;
-      const engage = getRecValue(rec, FIELD.ENGAGE) || 0;
-      const re = getRecValue(rec, FIELD.RESTE);
-      const reste = (re !== null && re !== undefined) ? re : (prev - engage);
-      const dateVal = formatDate(getRecValue(rec, FIELD.DATE_PREV));
-      const alerte = !!getRecValue(rec, FIELD.ALERTE);
-
-      const annee = escapeHtml(getAnnee(rec));
-      const projet = escapeHtml(getProjet(rec));
-      const moas = escapeHtml(extractMoaNames(rec).join(', ') || 'N/C');
+      const enveloppe = getRecValue(rec, FIELD.ENVELOPPE);
+      const trimestre = getQuarterKey(rec);
+      const abandon = isAbandonnee(rec);
 
       return `
         <div class="form-readonly">
-          <div><strong>Année budgétaire :</strong> ${annee}</div>
-          <div><strong>Projet :</strong> ${projet}</div>
-          <div><strong>Chef de projet MOA :</strong> ${moas}</div>
+          <div><strong>Année budgétaire :</strong> ${escapeHtml(getAnnee(rec))}</div>
+          <div><strong>Projet :</strong> ${escapeHtml(getProjet(rec))}</div>
+          ${typeof enveloppe === 'string' ? `<div><strong>Enveloppe :</strong> ${escapeHtml(enveloppe)}</div>` : ''}
+          <div><strong>Chef de projet MOA :</strong> ${escapeHtml(extractMoaNames(rec).join(', ') || 'N/C')}</div>
         </div>
 
-        <div class="form-row"><label>Description du besoin</label><div>${escapeHtml(titleText)}</div></div>
+        <div class="form-row">
+          <label>Description du besoin</label>
+          <div>${escapeHtml(getTitleText(rec))}${abandon ? ' — 🚫 ligne abandonnée' : ''}</div>
+        </div>
 
         <div class="form-grid-2">
-          <div class="form-row"><label>Statut</label><div>${escapeHtml(statut)}${alerte ? ' — ⚠️ Alerte' : ''}</div></div>
+          <div class="form-row"><label>Statut</label><div>${escapeHtml(statut)}${hasAlerte(rec) ? ' — ⚠️ dépassement' : ''}</div></div>
           <div class="form-row"><label>Nature de dépense</label><div>${escapeHtml(nature)}</div></div>
         </div>
 
         <div class="form-grid-2">
-          <div class="form-row"><label>Montant prévisionnel</label><div>${fmtEUR.format(prev)}</div></div>
-          <div class="form-row"><label>Montant engagé</label><div>${fmtEUR.format(engage)}</div></div>
+          <div class="form-row"><label>Montant prévisionnel TTC</label><div>${fmtEUR.format(prev)}</div></div>
+          <div class="form-row"><label>Montant engagé TTC</label><div>${fmtEUR.format(engage)}</div></div>
         </div>
 
         <div class="form-grid-2">
+          <div class="form-row"><label>Montant consommé TTC</label><div>${fmtEUR.format(depense)}</div></div>
           <div class="form-row"><label>Reste à engager</label><div>${fmtEUR.format(reste)}</div></div>
-          <div class="form-row"><label>Date prévisionnelle</label><div>${dateVal}</div></div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row"><label>Reste à dépenser</label><div>${fmtEUR.format(resteDep)}</div></div>
+          <div class="form-row"><label>Reste à livrer</label><div>${fmtEUR.format(resteLivrer)}</div></div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row"><label>Taux d'engagement</label><div>${fmtPct(tauxEng)} du prévisionnel</div></div>
+          <div class="form-row"><label>Taux d'exécution</label><div>${fmtPct(tauxExec)} de l'engagé</div></div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-row"><label>Trimestre de livraison</label><div>${trimestre === 'NC' ? 'Non daté' : trimestre}</div></div>
+          <div class="form-row"><label>Date de livraison prévue</label><div>${formatDate(getRecValue(rec, FIELD.DATE_PREV))}</div></div>
         </div>
 
         <div class="modal-actions">
@@ -1344,24 +1692,26 @@
     }
 
     function openOperationModal(rec) {
-      selectRecord(rec.id); // pousse la sélection vers le widget Card lié éventuel
-      openModal(`Aperçu de la programmation`, renderOperationPreview(rec));
+      selectRecord(rec.id);
+      openModal('Aperçu de la programmation', renderOperationPreview(rec));
     }
 
-    /* ---- Modale de synthèse d'un projet ----------------------------------- */
+    /* ---- Synthèse d'un projet -------------------------------------------- */
     function renderProjectSummary(yearIdx, projectIdx) {
       const year = currentModel[yearIdx];
       const project = year.projects[projectIdx];
-      const pPct = project.prev > 0 ? Math.round((project.eng / project.prev) * 100) : 0;
+      const pPct = project.prev > 0 ? project.eng / project.prev : 0;
+      const pExec = project.eng > 0 ? project.dep / project.eng : 0;
+      const pReste = project.prev - project.eng;
 
       const opsRowsHtml = project.records.map(rec => {
-        const prev = getRecValue(rec, FIELD.PREV) || 0;
-        const eng = getRecValue(rec, FIELD.ENGAGE) || 0;
+        const prev = getNum(rec, FIELD.PREV);
+        const eng = getNum(rec, FIELD.ENGAGE);
         return `
           <div class="modal-op-row">
-            <span class="modal-op-label">${escapeHtml(getTitleText(rec))}</span>
+            <span class="modal-op-label">${isAbandonnee(rec) ? '🚫 ' : ''}${escapeHtml(getTitleText(rec))}</span>
             <span class="modal-op-amounts">${fmtCompactEUR(eng)} / ${fmtCompactEUR(prev)}</span>
-            <button type="button" class="fr-btn fr-btn--tertiary fr-btn--sm" data-action="open-op" data-op-id="${rec.id}">👁️ Aperçu</button>
+            <button type="button" class="fr-btn fr-btn--tertiary fr-btn--sm" data-action="open-op" data-op-id="${rec.id}">Aperçu</button>
           </div>`;
       }).join('');
 
@@ -1377,18 +1727,26 @@
             <div class="kpi-value">${fmtEUR.format(project.prev)}</div>
           </div>
           <div class="kpi-card kpi-engage">
-            <div class="kpi-title">Engagé</div>
+            <div class="kpi-title">Total engagé</div>
             <div class="kpi-value">${fmtEUR.format(project.eng)}</div>
           </div>
-          <div class="kpi-card ${pPct > 100 ? 'kpi-pct-over' : 'kpi-pct-mid'}">
-            <div class="kpi-title">Taux</div>
-            <div class="kpi-value">${pPct}%</div>
+          <div class="kpi-card kpi-reste">
+            <div class="kpi-title">Reste à engager</div>
+            <div class="kpi-value">${fmtEUR.format(pReste)}</div>
+          </div>
+          <div class="kpi-card ${pctClassFor(pPct)}">
+            <div class="kpi-title">Engagement</div>
+            <div class="kpi-value">${fmtPct(pPct)}</div>
+          </div>
+          <div class="kpi-card ${pctClassFor(pExec)}">
+            <div class="kpi-title">Exécution</div>
+            <div class="kpi-value">${fmtPct(pExec)}</div>
           </div>
         </div>
 
         ${renderHistogramHtml('Saisonnalité du projet', project.quarters, false)}
 
-        <h3 style="font-size: 0.9rem; color: var(--bf-main);">Opérations du projet (${project.records.length})</h3>
+        <h3 style="font-size: 0.9rem; color: var(--bf-main);">Lignes de programmation (${project.records.length})</h3>
         <div class="modal-op-list">${opsRowsHtml}</div>
 
         <div class="modal-actions">
@@ -1411,17 +1769,13 @@
     }
 
     /* =========================================================================
-       DÉLÉGATION D'ÉVÉNEMENTS — un seul écouteur pour toute l'UI + la modale.
-       Évite les attributs onclick="" générés dynamiquement (plus sûr et plus
-       lisible qu'un onclick par carte avec l'id interpolé dans une chaîne).
+       DÉLÉGATION D'ÉVÉNEMENTS
        ========================================================================= */
     document.addEventListener('click', (event) => {
       const target = event.target.closest('[data-action]');
       if (!target) return;
 
-      const action = target.dataset.action;
-
-      switch (action) {
+      switch (target.dataset.action) {
         case 'open-op': {
           const rec = recordsById.get(Number(target.dataset.opId));
           if (rec) openOperationModal(rec);
@@ -1436,23 +1790,25 @@
       }
     });
 
-    document.getElementById('print-btn').addEventListener('click', () => {
-      window.print();
-    });
+    document.getElementById('print-btn').addEventListener('click', () => window.print());
+
+    /* =========================================================================
+       DATE D'ÉDITION — remplace l'ancien sous-titre.
+       Recalculée à chaque impression pour qu'un onglet resté ouvert plusieurs
+       jours n'imprime pas une date périmée.
+       ========================================================================= */
+    function afficherDateEdition() {
+      document.getElementById('txt-date-edition').textContent =
+        'Édité le ' + new Date().toLocaleDateString('fr-FR', {
+          day: 'numeric', month: 'long', year: 'numeric'
+        });
+    }
+    afficherDateEdition();
+    window.addEventListener('beforeprint', afficherDateEdition);
 
     /* =========================================================================
        CHARGEMENT DU BLOC MARQUE
-       fetchTable renvoie des données orientées colonnes ({colId: [valeurs]}) :
-       on cherche l'index de la ligne dont Page vaut la clé, puis on lit les
-       autres colonnes à ce même index.
-       Nécessite requiredAccess:'full' — 'read table' ne donne accès qu'à la
-       table source du widget.
        ========================================================================= */
-    /* Logo partenaire : identique aux widgets "page". Les pièces jointes sont
-       servies par le document Grist, il faut donc un jeton d'accès temporaire.
-       fetchTable renvoie une cellule Attachments sous forme de liste Grist
-       (['L', 12, 15]) : on ne garde que les identifiants numériques, ce qui
-       traite au passage le cas d'une liste vide (['L']). */
     async function updateLogo(cellule) {
       const section = document.getElementById('operator-section');
       const img = document.getElementById('logo-img');
@@ -1473,13 +1829,10 @@
       }
     }
 
-    /* Résolution tolérante à la casse. Un identifiant de colonne Grist est
-       sensible à la casse ($Logo ≠ $logo) et c'est la source d'erreur la plus
-       fréquente sur ce genre de configuration : on absorbe l'écart, mais on le
-       journalise pour pouvoir le corriger à la source. */
+    /* Résolution tolérante à la casse des colonnes de la table de référence. */
     function colonne(t, nom) {
       if (t[nom]) return t[nom];
-      const cle = Object.keys(t).find(k => k.toLowerCase() === String(nom).toLowerCase());
+      const cle = Object.keys(t).find(k => normKey(k) === normKey(nom));
       if (cle) {
         console.warn(`[bloc marque] colonne « ${nom} » introuvable dans ${REF_TABLE}, « ${cle} » utilisée à la place.`);
         return t[cle];
@@ -1490,58 +1843,32 @@
 
     async function chargerBlocMarque() {
       const titreEl = document.getElementById('txt-titre');
-      const sousTitreEl = document.getElementById('txt-soustitre');
-      const intituleEl = document.getElementById('intitule-officiel');
       try {
         const t = await grist.docApi.fetchTable(REF_TABLE);
         const i = (colonne(t, REF_FIELD.PAGE) || []).indexOf(clePage);
         if (i === -1) {
           console.warn(`[bloc marque] aucune ligne « ${clePage} » dans ${REF_TABLE}`);
           titreEl.textContent = 'Tableau de bord';
-          sousTitreEl.hidden = true;
           document.getElementById('operator-section').hidden = true;
           return;
         }
 
         const lire = (col) => (colonne(t, col) || [])[i];
 
-        const intitule = lire(REF_FIELD.INTITULE);
-        intituleEl.innerHTML = intitule
-          ? String(intitule).replace(/\n/g, '<br>')
-          : 'République<br>Française';
-
         titreEl.textContent = lire(REF_FIELD.TITRE) || 'Tableau de bord';
-
-        const sousTitre = lire(REF_FIELD.SOUS_TITRE) || '';
-        sousTitreEl.textContent = sousTitre;
-        sousTitreEl.hidden = !sousTitre;
-
         await updateLogo(lire(REF_FIELD.LOGO));
       } catch (error) {
-        // Le bandeau contient le bouton imprimer : on ne le masque jamais,
-        // on se contente d'un titre de repli.
         console.error('[bloc marque] lecture impossible :', error);
         titreEl.textContent = 'Tableau de bord';
-        sousTitreEl.hidden = true;
       }
     }
 
-    // Fermeture via clic sur le fond ou touche Échap : gérée nativement par le
-    // composant DSFR fr-modal (dsfr.module.min.js), plus besoin de l'implémenter ici.
-
     /* =========================================================================
        INITIALISATION GRIST
-       Ce widget ne modifie aucune donnée : il affiche et sélectionne des lignes
-       (selectRecord() -> grist.setCursorPos()). L'édition réelle se fait dans un
-       widget Grist natif "Card" / "Card List" placé sur la même page et lié à ce
-       widget via l'option "Select By" du panneau de configuration Grist.
-       `allowSelectBy: true` est indispensable : sans lui, ce widget custom
-       n'apparaît PAS dans la liste "Select By" des AUTRES widgets (il peut
-       en revanche se lier lui-même à d'autres widgets sans cette option).
-       `requiredAccess: 'full'` (et non plus 'read table') est requis depuis
-       l'ajout du bloc marque : docApi.fetchTable() lit une table qui n'est pas
-       la source de ce widget. Ce changement demande une nouvelle acceptation
-       de l'accès dans le panneau de configuration.
+       Widget en lecture seule : il affiche et sélectionne des lignes.
+       `allowSelectBy: true` le rend disponible dans la liste « Select By » des
+       autres widgets ; `requiredAccess: 'full'` est requis par le bloc marque
+       (docApi.fetchTable sur une table qui n'est pas la source du widget).
        ========================================================================= */
     grist.ready({
       requiredAccess: 'full',
@@ -1549,23 +1876,28 @@
       allowSelectBy: true
     });
 
-    /* onOptions est appelé une première fois au démarrage avec les options
-       courantes, puis à chaque modification : il sert donc aussi de point
-       d'entrée pour le premier chargement du bandeau. */
     grist.onOptions((options) => {
       clePage = clePageUrl || (options && options.clePage) || CLE_PAGE_DEFAUT;
       chargerBlocMarque();
     });
 
+    /* `includeColumns: 'normal'` est indispensable : par défaut Grist ne
+       transmet que les champs présents dans la configuration de la section
+       ('shown'). Une colonne formule ajoutée après la création du widget — c'est
+       le cas de Projet_Intitule — n'y figure pas, et le widget la voyait comme
+       « introuvable dans la table source ». 'normal' couvre toutes les colonnes
+       réelles, sans les colonnes techniques d'affichage. */
     grist.onRecords((records) => {
       const contentEl = document.getElementById('content');
       const kpiEl = document.getElementById('kpis');
       const moaEl = document.getElementById('moa-banner');
+      const warnEl = document.getElementById('mapping-warning');
 
       if (!records || records.length === 0) {
-        contentEl.innerHTML = '<p>Aucune programmation trouvée.</p>';
+        contentEl.innerHTML = '<p>Aucune ligne de programmation à afficher.</p>';
         kpiEl.innerHTML = '';
         moaEl.innerHTML = '';
+        warnEl.innerHTML = '';
         recordsById = new Map();
         currentModel = [];
         return;
@@ -1575,14 +1907,14 @@
       currentModel = buildModel(records);
 
       const globalMoaCount = new Set(records.flatMap(extractMoaNames)).size;
-      const showMoaPerProject = globalMoaCount > 1;
 
+      warnEl.innerHTML = renderMappingWarning(records);
       moaEl.innerHTML = renderMoaBanner(records);
-      kpiEl.innerHTML = renderGlobalKpis(records);
+      kpiEl.innerHTML = renderGlobalKpis(currentModel);
       contentEl.innerHTML = currentModel
-        .map((year, yearIdx) => renderYearBlock(year, yearIdx, showMoaPerProject))
+        .map((year, yearIdx) => renderYearBlock(year, yearIdx, globalMoaCount > 1))
         .join('');
-    });
+    }, { includeColumns: 'normal' });
   </script>
 </body>
 </html>
