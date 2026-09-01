@@ -14,7 +14,7 @@
       padding: 16px;
     }
 
-    .moa-banner {
+    .amoa-banner {
       background-color: var(--bg-alt);
       border-left: 4px solid var(--bf-main);
       padding: 10px 14px;
@@ -23,7 +23,7 @@
       border-radius: 4px;
     }
 
-    .moa-banner.multiple {
+    .amoa-banner.multiple {
       background-color: var(--dsfr-orange-bg);
       border-left-color: var(--dsfr-orange);
       color: #5c2d00;
@@ -148,7 +148,7 @@
       flex-shrink: 0;
     }
 
-    .project-moa {
+    .project-amoa {
       font-size: 0.825rem;
       color: #444444;
       margin-top: 4px;
@@ -783,7 +783,7 @@
   </header>
 
   <div id="mapping-warning"></div>
-  <div id="moa-banner"></div>
+  <div id="amoa-banner"></div>
   <div id="kpis" class="kpi-grid"></div>
   <div id="content"></div>
 
@@ -864,7 +864,7 @@
       ANNEE:        ['Annee_Budgetaire'],                    // Int (précalculé)
       PROJET:       ['Projet_Intitule'],                     // Text (précalculé)
       ENVELOPPE:    ['Enveloppe_Intitule'],                  // Text (précalculé)
-      MOA:          ['Chef_De_Projet_MOA_Intitule'],         // Text (précalculé)
+      AMOA:          ['Chef_De_Projet_AMOA_Intitule'],         // Text (précalculé)
 
       // Montants
       PREV:         ['Montant_Previsionnel_TTC'],
@@ -1107,10 +1107,10 @@
       return String(val);
     }
 
-    /* MOA : idem, on lit le texte précalculé (« Prénom Nom (Structure) »
+    /* AMOA : idem, on lit le texte précalculé (« Prénom Nom (Structure) »
        concaténé côté Grist) ; le parcours d'objets ne sert plus qu'au repli. */
-    function extractMoaNames(rec) {
-      const val = getRecValue(rec, FIELD.MOA);
+    function extractAmoaNames(rec) {
+      const val = getRecValue(rec, FIELD.AMOA);
       if (!val) return [];
 
       if (typeof val === 'string') {
@@ -1235,7 +1235,7 @@
         if (!yearEntry.projectsByName.has(projet)) {
           yearEntry.projectsByName.set(projet, {
             projet, prev: 0, eng: 0, dep: 0, abandons: 0,
-            quarters: createEmptyQuarters(), moas: new Set(), records: []
+            quarters: createEmptyQuarters(), amoas: new Set(), records: []
           });
         }
         const projEntry = yearEntry.projectsByName.get(projet);
@@ -1244,7 +1244,7 @@
         projEntry.dep += dep;
         if (abandon) projEntry.abandons += 1;
         addRecordToQuarters(projEntry.quarters, rec, prev, eng, dep);
-        extractMoaNames(rec).forEach(m => projEntry.moas.add(m));
+        extractAmoaNames(rec).forEach(m => projEntry.amoas.add(m));
         projEntry.records.push(rec);
       });
 
@@ -1406,9 +1406,9 @@
         </div>`;
     }
 
-    function renderProjectBlock(project, yearIdx, projectIdx, showMoa) {
+    function renderProjectBlock(project, yearIdx, projectIdx, showAmoa) {
       const pPct = project.prev > 0 ? project.eng / project.prev : 0;
-      const projMoaText = [...project.moas].join(', ');
+      const projAmoaText = [...project.amoas].join(', ');
 
       const opsHtml = project.records.map(renderOperationCard).join('');
 
@@ -1420,8 +1420,8 @@
                 ${briefcaseIconSvg}
                 Projet : ${escapeHtml(project.projet)}
               </h3>
-              ${showMoa && projMoaText ? `<div class="project-moa"><strong>Chef de projet MOA :</strong> ${escapeHtml(projMoaText)}</div>` : ''}
-              ${project.abandons ? `<div class="project-moa">${project.abandons} ligne(s) abandonnée(s), hors totaux</div>` : ''}
+              ${showAmoa && projAmoaText ? `<div class="project-amoa"><strong>Chef de projet AMOA :</strong> ${escapeHtml(projAmoaText)}</div>` : ''}
+              ${project.abandons ? `<div class="project-amoa">${project.abandons} ligne(s) abandonnée(s), hors totaux</div>` : ''}
             </div>
             <div class="project-header-side">
               <span class="project-stats">Engagé : ${fmtEUR.format(project.eng)} / ${fmtEUR.format(project.prev)} (${fmtPct(pPct)})</span>
@@ -1488,11 +1488,11 @@
         </div>`;
     }
 
-    function renderYearBlock(year, yearIdx, showMoa) {
+    function renderYearBlock(year, yearIdx, showAmoa) {
       const yPct = year.prev > 0 ? year.eng / year.prev : 0;
 
       const projectsHtml = year.projects
-        .map((project, projectIdx) => renderProjectBlock(project, yearIdx, projectIdx, showMoa))
+        .map((project, projectIdx) => renderProjectBlock(project, yearIdx, projectIdx, showAmoa))
         .join('');
 
       return `
@@ -1508,7 +1508,7 @@
     }
 
     /* =========================================================================
-       KPIs GLOBAUX + BANNIÈRE MOA + DIAGNOSTIC DE MAPPING
+       KPIs GLOBAUX + BANNIÈRE AMOA + DIAGNOSTIC DE MAPPING
        ========================================================================= */
     function renderMappingWarning(records) {
       const echantillon = records[0];
@@ -1524,16 +1524,16 @@
       </div>`;
     }
 
-    function renderMoaBanner(records) {
-      const globalMoas = new Set();
-      records.forEach(r => extractMoaNames(r).forEach(m => globalMoas.add(m)));
-      const moaArray = [...globalMoas];
+    function renderAmoaBanner(records) {
+      const globalAamoas = new Set();
+      records.forEach(r => extractAmoaNames(r).forEach(m => globalAamoas.add(m)));
+      const moaArray = [...globalAamoas];
 
       if (moaArray.length === 1) {
-        return `<div class="moa-banner"><strong>Chef de projet MOA global :</strong> ${escapeHtml(moaArray[0])}</div>`;
+        return `<div class="amoa-banner"><strong>Chef de projet AMOA global :</strong> ${escapeHtml(moaArray[0])}</div>`;
       }
       if (moaArray.length > 1) {
-        return `<div class="moa-banner multiple"><strong>⚠️ Chefs de projet MOA multiples (${moaArray.length}) :</strong> ${escapeHtml(moaArray.join(', '))}</div>`;
+        return `<div class="amoa-banner multiple"><strong>⚠️ Chefs de projet AMOA multiples (${moaArray.length}) :</strong> ${escapeHtml(moaArray.join(', '))}</div>`;
       }
       return '';
     }
@@ -1648,7 +1648,7 @@
           <div><strong>Année budgétaire :</strong> ${escapeHtml(getAnnee(rec))}</div>
           <div><strong>Projet :</strong> ${escapeHtml(getProjet(rec))}</div>
           ${typeof enveloppe === 'string' ? `<div><strong>Enveloppe :</strong> ${escapeHtml(enveloppe)}</div>` : ''}
-          <div><strong>Chef de projet MOA :</strong> ${escapeHtml(extractMoaNames(rec).join(', ') || 'N/C')}</div>
+          <div><strong>Chef de projet AMOA :</strong> ${escapeHtml(extractAmoaNames(rec).join(', ') || 'N/C')}</div>
         </div>
 
         <div class="form-row">
@@ -1718,7 +1718,7 @@
       return `
         <div class="form-readonly">
           <div><strong>Année budgétaire :</strong> ${escapeHtml(year.annee)}</div>
-          <div><strong>Chef(s) de projet MOA :</strong> ${escapeHtml([...project.moas].join(', ') || 'N/C')}</div>
+          <div><strong>Chef(s) de projet AMOA :</strong> ${escapeHtml([...project.amoas].join(', ') || 'N/C')}</div>
         </div>
 
         <div class="modal-kpi-row">
@@ -1890,13 +1890,13 @@
     grist.onRecords((records) => {
       const contentEl = document.getElementById('content');
       const kpiEl = document.getElementById('kpis');
-      const moaEl = document.getElementById('moa-banner');
+      const amoaEl = document.getElementById('amoa-banner');
       const warnEl = document.getElementById('mapping-warning');
 
       if (!records || records.length === 0) {
         contentEl.innerHTML = '<p>Aucune ligne de programmation à afficher.</p>';
         kpiEl.innerHTML = '';
-        moaEl.innerHTML = '';
+        amoaEl.innerHTML = '';
         warnEl.innerHTML = '';
         recordsById = new Map();
         currentModel = [];
@@ -1906,13 +1906,13 @@
       recordsById = new Map(records.map(r => [r.id, r]));
       currentModel = buildModel(records);
 
-      const globalMoaCount = new Set(records.flatMap(extractMoaNames)).size;
+      const globalAmoaCount = new Set(records.flatMap(extractAmoaNames)).size;
 
       warnEl.innerHTML = renderMappingWarning(records);
-      moaEl.innerHTML = renderMoaBanner(records);
+      amoaEl.innerHTML = renderAmoaBanner(records);
       kpiEl.innerHTML = renderGlobalKpis(currentModel);
       contentEl.innerHTML = currentModel
-        .map((year, yearIdx) => renderYearBlock(year, yearIdx, globalMoaCount > 1))
+        .map((year, yearIdx) => renderYearBlock(year, yearIdx, globalAmoaCount > 1))
         .join('');
     }, { includeColumns: 'normal' });
   </script>
