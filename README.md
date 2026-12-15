@@ -126,12 +126,11 @@ Le workflow peut aussi être lancé à la main depuis l'onglet **Actions** du d�
 ### Installation
 
 1. Ajouter un widget **Personnalisé** sur la table `Op_rapport_montants`.
-2. Saisir l'adresse du widget, puis accorder l'accès **Lecture de la table**.
+2. Saisir l'adresse du widget, puis accorder l'accès **Lecture de la table**. Le widget ne voit que cette table.
 3. Créer les colonnes formules listées ci-dessous si elles n'existent pas.
+4. Rendre visibles dans le widget (panneau de droite) toutes les colonnes listées ci-dessous. Grist ne transmet au widget que les colonnes visibles : une colonne ajoutée après la création du widget y est masquée par défaut. Le widget affiche un bandeau qui nomme les colonnes manquantes.
 
 Option pour la restitution : lier le widget à une vue de `Ref_rapports` (*Sélectionner par* → `Rapport`) pour afficher le rapport choisi dans cette vue.
-
-Les widgets reçoivent toutes les colonnes de la table (`includeColumns: 'normal'`), y compris celles ajoutées après leur création.
 
 ### Données utilisées
 

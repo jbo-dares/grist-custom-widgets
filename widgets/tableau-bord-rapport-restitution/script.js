@@ -54,8 +54,8 @@ let lignes = [];
 const choix = { mois: null, exercice: null, projet: '*' };
 
 grist.ready({ requiredAccess: 'read table' });
-// 'normal' : toutes les colonnes de la table, y compris celles ajoutées après la création du widget.
-grist.onRecords(rows => { lignes = rows; afficher(); }, { includeColumns: 'normal' });
+// Grist ne transmet que les colonnes visibles dans la section du widget.
+grist.onRecords(rows => { lignes = rows; afficher(); });
 
 function afficher() {
   const msg = Commun.alerteColonnes(lignes, REQUIS);

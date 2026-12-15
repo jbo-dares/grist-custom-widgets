@@ -43,7 +43,8 @@
     const manquantes = rows.length ? requis.filter(c => !(c in rows[0])) : [];
     return manquantes.length
       ? `Colonnes introuvables : ${manquantes.map(c => `<code>${c}</code>`).join(', ')}. `
-        + `Vérifier qu'elles existent dans la table, avec cet identifiant exact.`
+        + `Les rendre visibles dans le widget (panneau de droite, colonnes masquées), `
+        + `ou vérifier qu'elles existent dans la table avec cet identifiant exact.`
       : '';
   }
 
