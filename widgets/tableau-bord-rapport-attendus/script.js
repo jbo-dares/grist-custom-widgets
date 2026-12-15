@@ -177,11 +177,14 @@ function ligne(a) {
 }
 
 // Texte brut prêt à coller dans un courriel au chef de projet.
+// Les espaces insécables (formats français des montants, saisies dans Grist) deviennent des espaces simples.
 function texteProjet(nom, chef, periode, as, auj, mois) {
-  const tete = `${nom} — ${periode.toLowerCase()} (rapport de ${moisLong(mois)}, situation au ${date(auj)})`;
-  return [tete, ...as.map(a => `- ${TYPES[a.type].long} : ${a.lib}`
-    + `${a.ej ? ` (EJ ${a.ej})` : ' (sans EJ)'}${a.presta ? `, ${a.presta}` : ''}`
-    + ` — échéance ${date(a.echeance)}${a.jours ? `, en retard de ${a.jours} jours` : ''} — ${fmt.format(a.montant)}`)].join('\n');
+  const propre = s => String(s ?? '').replace(/[\u00A0\u202F\u2007]/g, ' ').replace(/ {2,}/g, ' ').trim();
+  const tete = `${propre(nom)} — ${periode.toLowerCase()} (rapport de ${moisLong(mois)}, situation au ${date(auj)})`;
+  const lignes = as.map(a => `- ${TYPES[a.type].long} : ${propre(a.lib)}`
+    + `${a.ej ? ` (EJ ${propre(a.ej)})` : ' (sans EJ)'}${a.presta ? `, ${propre(a.presta)}` : ''}`
+    + ` — échéance ${date(a.echeance)}${a.jours ? `, en retard de ${a.jours} jours` : ''} — ${fmt.format(a.montant)}`);
+  return [tete, ...lignes].map(propre).join('\n');
 }
 
 async function copier(texte, bouton) {
