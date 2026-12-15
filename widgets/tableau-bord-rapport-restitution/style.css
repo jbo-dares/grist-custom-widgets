@@ -1,0 +1,59 @@
+/* Restitution du rapport budgétaire : règles propres au widget. */
+
+/* Indicateurs : AE et CP */
+.kpis { grid-template-columns: 1fr 1fr; }
+
+/* Barres de répartition : consommé, validé, programmé */
+.bar { display: flex; height: 8px; min-width: 50px; background: #eee; border-radius: 2px; overflow: hidden; margin: 3px 0; }
+.c { background: var(--bf-main, #000091); }
+.v { background: var(--dsfr-green, #18753c); }
+.p { background: var(--bf-light, #8585f6); }
+
+/* Blocs saisonnalité et synthèse */
+.bloc { border: 1px solid var(--border-default, #ddd); border-radius: 4px; padding: 12px 16px; margin-bottom: 16px; }
+.bloc h2, .titre-bloc { font-size: small; font-weight: 700; text-transform: uppercase; color: var(--bf-main, #000091); margin: 0 0 10px; }
+.entete-bloc { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.legende { display: flex; gap: 12px; font-size: 0.75rem; }
+.legende i { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: middle; }
+
+/* Histogrammes par trimestre */
+.trims { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.piles { display: flex; justify-content: center; align-items: flex-end; gap: 6px; height: 110px; border-bottom: 2px solid #ccc; }
+.pile { width: 26px; display: flex; flex-direction: column-reverse; }
+.nat { display: flex; justify-content: center; gap: 6px; font-size: 0.7rem; font-weight: 700; }
+.nat span { width: 26px; text-align: center; }
+.trim { text-align: center; }
+.trim-lib { font-weight: 700; margin-top: 2px; }
+
+/* Ligne de total de la synthèse */
+.t tfoot td { font-weight: 700; border-top: 2px solid var(--bf-main, #000091); border-bottom: none; }
+
+/* Blocs projet */
+.projet { background: var(--bg-alt, #f6f6f6); border: 1px solid var(--border-default, #ddd); border-radius: 4px;
+          border-left: 6px solid var(--bf-main, #000091); padding: 12px 16px; margin-bottom: 16px; }
+.projet.non-rattache { border-left-color: var(--dsfr-orange, #e4794a); }
+.projet h3 { margin: 0; font-size: 1.05rem; color: var(--bf-main, #000091); }
+.projet .trims { margin: 12px 0 4px; }
+.projet .piles { height: 70px; }
+
+/* Groupes marché et prestataire */
+.groupe { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: 14px 0 0;
+          padding: 5px 10px; background: #e3e3fd; color: var(--bf-main, #000091);
+          border-left: 3px solid var(--bf-main, #000091); font-size: 0.8rem; font-weight: 700; }
+.groupe-info { font-weight: 400; }
+
+/* Badges d'étape, d'écart et d'état */
+.b-prog { background: #eee; color: #3a3a3a; }
+.b-val { background: #b8fec9; color: #18753c; }
+.b-cons { background: #e3e3fd; color: #000091; }
+.b-hausse { background: #ffe9e9; color: #ce0500; }
+.b-baisse { background: #e8edff; color: #000091; }
+.b-nouveau { background: #fee7fc; color: #6e445a; }
+.b-ej { background: #eee; color: #3a3a3a; }
+.b-encours { background: #fff4ed; color: #a94645; }
+.retard { color: var(--dsfr-red, #ce0500); font-weight: 700; }
+
+@media print {
+  .bloc, .trims { break-inside: avoid; }
+  .projet { break-before: page; }
+}

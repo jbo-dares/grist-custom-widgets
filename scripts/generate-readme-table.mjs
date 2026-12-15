@@ -9,6 +9,8 @@
 //   <!-- WIDGETS_TABLE:START -->
 //   ...
 //   <!-- WIDGETS_TABLE:END -->
+//
+// Clés lues dans widget.json : title, description, tables (liste, facultative).
 
 import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
@@ -39,21 +41,23 @@ function loadMeta(folderName) {
       return {
         title: meta.title || folderName,
         description: meta.description || "",
+        tables: Array.isArray(meta.tables) ? meta.tables : [],
       };
     } catch (err) {
-      console.warn(`⚠️  widget.json invalide pour ${folderName}: ${err.message}`);
+      console.warn(`widget.json invalide pour ${folderName} : ${err.message}`);
     }
   }
-  return { title: folderName, description: "" };
+  return { title: folderName, description: "", tables: [] };
 }
 
 function buildTable() {
   const folders = listWidgetFolders().sort();
-  const header = "| Nom du Widget | Description | URL directe |\n|---------------|-------------|--------------|";
+  const header = "| Nom du widget | Description | Tables | URL directe |\n|---------------|-------------|--------|-------------|";
   const rows = folders.map((folder) => {
-    const { title, description } = loadMeta(folder);
+    const { title, description, tables } = loadMeta(folder);
     const url = `${PAGES_BASE}/${WIDGETS_DIR}/${folder}/index.html`;
-    return `| \`${title}\` | ${description} | [\`${url}\`](${url}) |`;
+    const listeTables = tables.length ? tables.map((t) => `\`${t}\``).join(", ") : "–";
+    return `| \`${title}\` | ${description} | ${listeTables} | [\`${url}\`](${url}) |`;
   });
   return [header, ...rows].join("\n");
 }

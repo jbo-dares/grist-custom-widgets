@@ -1,4 +1,5 @@
 {
   "title": "tableau-bord-programmation",
-  "description": "Tableau de bord de programmation budgétaire : KPI globaux, blocs projets, histogrammes de saisonnalité, modales d'aperçu."
+  "description": "Tableau de bord de programmation budgétaire : KPI globaux, blocs projets, histogrammes de saisonnalité, modales d'aperçu.",
+  "tables": ["Op_programmation"],
 }

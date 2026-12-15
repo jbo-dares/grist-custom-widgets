@@ -1,0 +1,49 @@
+/* Attendus du rapport budgétaire : règles propres au widget. */
+
+/* Filtres par type et fin de gestion */
+.selection input[type=checkbox] { accent-color: var(--bf-main, #000091); width: 15px; height: 15px; }
+.selection .groupe-filtre { display: flex; align-items: center; gap: 10px; }
+
+/* Bilan : une carte par type d'attendu */
+.kpis { grid-template-columns: repeat(3, 1fr); margin-bottom: 20px; }
+.kpi { border-left-color: #929292; }
+.kpi.DA { border-left-color: #6a4fb3; }
+.kpi.SF { border-left-color: #18753c; }
+.kpi.FA { border-left-color: #b34000; }
+.kpi .tot { font-size: 1.2rem; }
+.kpi .retard-txt { color: var(--dsfr-red, #ce0500); font-size: 0.75rem; font-weight: 700; }
+
+/* Badges de type d'attendu */
+.ty { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+.ty.DA { background: #ece6fb; color: #4b2f91; }
+.ty.SF { background: #c3fad5; color: #18753c; }
+.ty.FA { background: #feecc2; color: #7a3a00; }
+
+/* Périodes */
+.periode { margin-bottom: 22px; }
+.periode > h2 { display: flex; align-items: baseline; gap: 12px; font-size: small; font-weight: 700; text-transform: uppercase;
+                color: var(--bf-main, #000091); border-bottom: 3px solid var(--bf-main, #000091); padding-bottom: 4px; margin: 0 0 10px; }
+.periode.retard > h2 { color: var(--dsfr-red, #ce0500); border-bottom-color: var(--dsfr-red, #ce0500); }
+.periode > h2 .lbl { text-transform: none; font-weight: 400; }
+.vide { color: #666; font-style: italic; margin: 0 0 8px; }
+
+/* Projets dans une période */
+.projet-l { border: 1px solid var(--border-default, #ddd); border-radius: 4px; margin-bottom: 10px; background: #fff; }
+.pj-tete { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px;
+           padding: 6px 10px; background: var(--bg-alt, #f6f6f6); border-bottom: 1px solid var(--border-default, #ddd); }
+.pj-tete b { color: var(--bf-main, #000091); }
+.pj-droite { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; }
+.copier { font-size: 0.75rem; padding: 2px 8px; border: 1px solid var(--bf-main, #000091); color: var(--bf-main, #000091);
+          background: #fff; border-radius: 4px; cursor: pointer; }
+.copier:hover { background: #e3e3fd; }
+
+/* Lignes d'attendus : plus aérées que le tableau commun, sans trait sous la dernière */
+.t td { padding: 5px 10px; border-bottom-color: #eee; }
+.t tr:last-child td { border-bottom: none; }
+.retard-j { color: var(--dsfr-red, #ce0500); font-weight: 700; }
+
+@media print {
+  .copier { display: none; }
+  .projet-l { break-inside: avoid; }
+  .periode > h2 { break-after: avoid; }
+}

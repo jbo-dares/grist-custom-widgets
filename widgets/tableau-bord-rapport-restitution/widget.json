@@ -1,0 +1,5 @@
+{
+  "title": "tableau-bord-rapport-restitution",
+  "description": "Restitution du rapport budgétaire mensuel : AE et CP par statut, saisonnalité, synthèse par enveloppe, détail par projet et prestation, écarts avec le rapport précédent.",
+  "tables": ["Op_rapport_montants"]
+}

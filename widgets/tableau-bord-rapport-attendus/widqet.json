@@ -1,0 +1,5 @@
+{
+  "title": "tableau-bord-rapport-attendus",
+  "description": "Attendus du dernier rapport budgétaire (DA, services faits, factures) classés par rapport à la date du jour, par période puis par projet, avec filtre fin de gestion et copie pour les chefs de projet.",
+  "tables": ["Op_rapport_montants"]
+}

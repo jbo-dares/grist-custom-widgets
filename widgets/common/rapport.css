@@ -1,0 +1,51 @@
+/* Styles communs aux tableaux de bord du rapport budgétaire.
+   À charger après dsfr.min.css et theme.css, avant le style.css du widget. */
+
+:root { color-scheme: light; }
+body { margin: 0; padding: 0 16px 16px; background: #fff; color: #161616; font-size: 0.875rem; }
+
+/* En-tête DSFR */
+#entete { margin: 0 -16px 12px; filter: none !important; }
+#entete .fr-container { max-width: none; }
+#entete .fr-header__body-row { display: flex; align-items: center; gap: 16px; }
+#entete .actions { margin-left: auto; }
+
+/* Alertes (colonnes manquantes, données ignorées) */
+.avert { background: #fff4ed; border-left: 4px solid var(--dsfr-orange, #e4794a); padding: 8px 12px; margin-bottom: 12px; }
+
+/* Barre de sélection */
+.selection { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 8px 12px; margin-bottom: 16px;
+             background: var(--bg-alt, #f6f6f6); border-radius: 4px; }
+.selection label { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.selection select { color: #161616; background: #fff; border: 1px solid #929292; border-radius: 4px;
+                    padding: 3px 8px; font-size: 0.85rem; cursor: pointer; }
+.selection .compare, .selection .info { margin-left: auto; color: #666; font-size: 0.8rem; }
+
+/* Textes */
+.lbl { font-size: 0.75rem; color: #666; }
+.lib { font-weight: 600; }
+
+/* Cartes d'indicateurs (nombre de colonnes défini par le widget) */
+.kpis { display: grid; gap: 12px; margin-bottom: 16px; }
+.kpi { border: 1px solid var(--border-default, #ddd); border-left: 5px solid var(--bf-main, #000091); border-radius: 4px; padding: 10px 14px; }
+.kpi .tot { font-size: 1.25rem; font-weight: 700; }
+
+/* Badges */
+.badge { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+
+/* Tableaux */
+table.t { width: 100%; border-collapse: collapse; table-layout: fixed; background: #fff; }
+.t th, .t td { padding: 5px 8px; border-bottom: 1px solid #e5e5e5; text-align: left; vertical-align: middle; }
+.t th { font-size: 0.7rem; text-transform: uppercase; color: #666; }
+.num { text-align: right !important; white-space: nowrap; }
+.cliquable tbody tr { cursor: pointer; }
+.cliquable tbody tr:hover { background: #f0f0ff; }
+
+/* Impression */
+@media print {
+  #imprimer { display: none; }
+  #entete { margin: 0 0 12px; }
+  .selection select { appearance: none; border: none; padding: 0; background: transparent; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .kpi, .t tr { break-inside: avoid; }
+}
