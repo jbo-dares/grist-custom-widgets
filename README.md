@@ -25,10 +25,15 @@ grist-custom-widgets/
     ├── page-couverture/
     │   ├── index.html
     │   └── widget.json
-    ├── tableau-bord-programmation/ (plus utilisé)
+    ├── tableau-bord-programmation/  # plus utilisé
     │   ├── index.html
     │   └── widget.json
     ├── tableau-bord-rapport-attendus/
+    │   ├── index.html
+    │   ├── style.css
+    │   ├── script.js
+    │   └── widget.json
+    ├── tableau-bord-rapport-evolution/
     │   ├── index.html
     │   ├── style.css
     │   ├── script.js
@@ -45,9 +50,10 @@ grist-custom-widgets/
 Chaque dossier porte un nom explicite en kebab-case décrivant l'usage du widget :
 
 - `page-couverture` : page de garde, bandeau d'en-tête DSFR ;
-- `tableau-bord-programmation` : suivi de la programmation budgétaire (suivi interne) ;
+- `tableau-bord-programmation` : suivi de la programmation budgétaire (suivi interne), plus utilisé ;
 - `tableau-bord-rapport-restitution` : restitution du rapport budgétaire mensuel ;
-- `tableau-bord-rapport-attendus` : attendus du dernier rapport budgétaire.
+- `tableau-bord-rapport-attendus` : attendus du dernier rapport budgétaire ;
+- `tableau-bord-rapport-evolution` : évolution d'un projet, rapport après rapport.
 
 ### Organisation d'un widget
 
@@ -58,11 +64,14 @@ Deux formes coexistent :
 
 Le contenu de `common/` s'applique à tous les widgets qui le chargent dès le push. Après une modification, incrémenter le paramètre de version dans les liens (`grist-commun.js?v=2`, `rapport.css?v=2`) : chaque widget reçoit ainsi la nouvelle version au lieu de celle en cache.
 
-Pour itérer dans l'éditeur de widget de Grist, copier le contenu de `script.js` dans l'onglet JavaScript, et celui de `index.html` dans l'onglet HTML, en remplaçant les chemins relatifs (`../common/…`) par les adresses complètes :
+Les liens vers `common/` sont des adresses complètes, comme pour `theme.css` : le même `index.html` fonctionne publié et collé dans l'éditeur de widget de Grist. `style.css` et `script.js` restent en chemin relatif.
 
-```
-https://jbo-dares.github.io/grist-custom-widgets/widgets/common/grist-commun.js
-```
+Pour itérer dans l'éditeur de widget de Grist :
+
+- onglet HTML : le contenu de `index.html`, avec le contenu de `style.css` dans une balise `<style>` à la place du lien ;
+- onglet JavaScript : le contenu de `script.js`.
+
+`common/` doit déjà être publié pour que ce test fonctionne.
 
 ## Utiliser un widget dans Grist
 
@@ -116,62 +125,73 @@ Le workflow peut aussi être lancé à la main depuis l'onglet **Actions** du d�
 
 ## Tableaux de bord du rapport budgétaire
 
-`tableau-bord-rapport-restitution` et `tableau-bord-rapport-attendus` lisent les données importées depuis le rapport budgétaire mensuel (dépôt « Suivi budgétaire »).
+Trois widgets lisent les données importées depuis le rapport budgétaire mensuel (dépôt « Suivi budgétaire »).
 
 | Widget | Usage |
 | --- | --- |
 | Restitution | Ce que dit un rapport : AE et CP par statut, saisonnalité, synthèse par enveloppe (projet × exercice), détail par projet et prestation, écarts avec le rapport précédent. Le rapport et l'exercice se choisissent dans le widget |
 | Attendus | Ce qui doit se passer et quand : DA, services faits et factures du dernier rapport, classés par rapport à la date du jour (en retard, trimestre en cours, T+1, T+2, au-delà), puis par projet. Filtre fin de gestion, bouton « Copier » par projet pour un courriel au chef de projet |
+| Évolution | Un projet rapport après rapport : courbes AE et CP (prévu, validé + consommé, consommé), chronologies AE et CP des prestations mois par mois avec total, journal des changements regroupé par prestation, avec les commentaires de suivi. Tous exercices par défaut, ou un exercice. Sélecteur de projet, ou lien avec une vue `Ref_projets` (*Sélectionner par* → `Projet`) |
 
 ### Installation
 
 1. Ajouter un widget **Personnalisé** sur la table `Op_rapport_montants`.
 2. Saisir l'adresse du widget, puis accorder l'accès **Lecture de la table**. Le widget ne voit que cette table.
-3. Créer les colonnes formules listées ci-dessous si elles n'existent pas.
+3. Créer les colonnes formules listées ci-dessous si elles n'existent pas (le job `schema` du dépôt « Suivi budgétaire » les crée).
 4. Rendre visibles dans le widget (panneau de droite) toutes les colonnes listées ci-dessous. Grist ne transmet au widget que les colonnes visibles : une colonne ajoutée après la création du widget y est masquée par défaut. Le widget affiche un bandeau qui nomme les colonnes manquantes.
 
 Option pour la restitution : lier le widget à une vue de `Ref_rapports` (*Sélectionner par* → `Rapport`) pour afficher le rapport choisi dans cette vue.
 
 ### Données utilisées
 
-Les deux widgets lisent uniquement `Op_rapport_montants`. Les informations des autres tables y sont recopiées par des colonnes formules.
+Les trois widgets lisent uniquement `Op_rapport_montants`. Les informations des autres tables y sont recopiées par des colonnes formules.
 
 | Table | Rôle |
 | --- | --- |
 | `Op_rapport_montants` | Table lue par les widgets : un montant non nul par prestation, nature, exercice, trimestre et statut |
 | `Op_rapport_prestations` | Libellé, EJ, prestataire et marché de chaque prestation |
+| `Op_commentaires` | Commentaires de suivi, par rapport et par prestation (`Cle_lib`) |
 | `Ref_rapports` | Mois du rapport et rapport précédent |
 | `Lien_rubriques_projets` | Rattachement des rubriques aux projets |
 | `Ref_projets` | Intitulé du projet et chef de projet AMOA |
 
 Colonnes de `Op_rapport_montants` utilisées :
 
-| Colonne | Type | Origine ou formule |
-| --- | --- | --- |
-| `Nature`, `Exercice`, `Trimestre`, `Statut`, `Montant` | | Écrites par l'import |
-| `Montant_precedent`, `Ecart` | Numeric | Formules de comparaison au rapport précédent |
-| `Mois_rapport` | Text | `$Rapport.Mois_concerne` |
-| `Mois_precedent` | Text | `$Rapport.Rapport_precedent.Mois_concerne if $Rapport.Rapport_precedent else None` |
-| `Libelle` | Text | `$Prestation.Objet or $Prestation.Prestataire or $Prestation.Rubrique` |
-| `Num_ej` | Text | `$Prestation.Num_ej` |
-| `Prestataire` | Text | `$Prestation.Prestataire` |
-| `Marche` | Text | `$Prestation.Ref` |
-| `Cle_prestation` | Text | `$Prestation.Cle` |
-| `Chef_de_projet` | Text | `", ".join(c.Intitule for c in $Projet.Chef_De_Projet_AMOA) if $Projet else ""` |
-| `Projet_intitule` | Text | Voir ci-dessous |
+| Colonne | Type | Origine ou formule | Widgets |
+| --- | --- | --- | --- |
+| `Nature`, `Exercice`, `Trimestre`, `Statut`, `Montant` | | Écrites par l'import | Tous |
+| `Montant_precedent`, `Ecart` | Numeric | Formules de comparaison au rapport précédent | Restitution |
+| `Mois_rapport` | Text | `$Rapport.Mois_concerne` | Tous |
+| `Mois_precedent` | Text | `$Rapport.Rapport_precedent.Mois_concerne if $Rapport.Rapport_precedent else None` | Restitution |
+| `Libelle` | Text | `$Prestation.Objet or $Prestation.Prestataire or $Prestation.Rubrique` | Tous |
+| `Num_ej` | Text | `$Prestation.Num_ej` | Tous |
+| `Prestataire` | Text | `$Prestation.Prestataire` | Tous |
+| `Marche` | Text | `$Prestation.Ref` | Restitution, attendus |
+| `Cle_prestation` | Text | `$Prestation.Cle` | Tous |
+| `Cle_lib` | Text | `$Prestation.Cle_lib` : suivi d'une prestation qui reçoit son EJ | Évolution |
+| `Chef_de_projet` | Text | `", ".join(c.Intitule for c in $Projet.Chef_De_Projet_AMOA) if $Projet else ""` | Tous |
+| `Projet_intitule` | Text | Voir ci-dessous | Tous |
+| `Commentaires` | Text | Facultative : commentaires de `Op_commentaires` en JSON (formule dans `schema.py`) | Évolution |
 
 `Projet_intitule` :
 
 ```python
 if $Projet:
-  return $Projet.Intitule
+  return " ".join($Projet.Intitule.split())
 lien = Lien_rubriques_projets.lookupOne(Rubrique_norm=$Prestation.Rubrique_norm)
 if lien.Hors_projet:
   return "Hors projet – " + lien.Hors_projet
 return "Rubrique non rattachée"
 ```
 
-Le texte « Rubrique non rattachée » doit rester identique à la constante `NON_RATTACHE` de `common/grist-commun.js` : les widgets s'en servent pour placer ces rubriques en fin de liste et les signaler.
+Le `split()` retire les espaces insécables saisies dans `Ref_projets`. Le texte « Rubrique non rattachée » doit rester identique à la constante `NON_RATTACHE` de `common/grist-commun.js` : les widgets s'en servent pour placer ces rubriques en fin de liste et les signaler.
+
+### Commentaires de suivi
+
+- **Saisie** : bouton « Commenter » sur une prestation (colonne `Action_commenter` de `Op_rapport_prestations`, avec le widget Bouton d'action). Le commentaire est rattaché au rapport en revue et à la prestation par sa `Cle_lib`, qui survit aux réimports.
+- **Valeurs par défaut** : `Auteur` (`user.Name`) et `Cree_le` (`NOW()`) en formules de déclenchement, pas en colonnes formules (voir le README « Suivi budgétaire »).
+- **Affichage** : dans le journal de l'évolution, sous la prestation et le rapport concernés, à côté des changements qu'il explique ; repère dans le coin de la cellule correspondante des chronologies. Le commentaire d'une prestation sans montant (abandonnée, pas encore chiffrée) est porté par le projet et signalé « sans montant ».
+- **Contrôle** : la colonne `Controle` de `Op_commentaires` explique pourquoi un commentaire n'apparaîtrait pas.
 
 ### Règles de calcul
 
@@ -187,7 +207,12 @@ Le texte « Rubrique non rattachée » doit rester identique à la constante `NO
 - **Échéance** : fin du trimestre prévu, sauf pour les DA prévues en T4, attendues au 30 novembre.
 - **Retard** : échéance dépassée à la date du jour. Les attendus viennent du dernier rapport : un montant consommé depuis ce rapport peut donc encore apparaître.
 - **Fin de gestion** : uniquement l'exercice de l'année en cours, en retard ou attendu dans le trimestre en cours.
-
+- **Évolution** :
+  - chaque point des courbes est la situation décrite par un rapport ; « prévu » = programmé + validé + consommé ;
+  - une prestation qui reçoit son EJ garde son identité (rapprochement par `Cle_lib`) ;
+  - chronologies : une colonne par mois du calendrier (12 derniers mois) ; un mois sans rapport reprend le dernier rapport reçu, en gris italique ; prestations dans l'ordre de leur première apparition, puis de leur première échéance ; ligne de total égale à la courbe « prévu » ;
+  - journal : changements de plus de 1 € entre deux rapports successifs, regroupés par prestation ; changements de statut masqués par défaut.
+  
 ## Placeholders `{cle}` et données agrégées (widget page-couverture)
 
 Le widget `page-couverture` permet d'insérer des valeurs dynamiques dans le texte markdown (`masque`) avec la syntaxe `{cle}`.
