@@ -1,0 +1,5 @@
+{
+  "title": "tableau-bord-rapport-qualite",
+  "description": "Qualité d'un rapport importé : rubriques non rattachées, incohérences (CP consommé sans EJ, consommé en baisse, EJ en double), prestations sans EJ anciennes, alertes d'extraction, historique des imports.",
+  "tables": ["Ref_rapports"]
+}

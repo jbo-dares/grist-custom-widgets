@@ -38,6 +38,11 @@ grist-custom-widgets/
     │   ├── style.css
     │   ├── script.js
     │   └── widget.json
+    ├── tableau-bord-rapport-qualite/
+    │   ├── index.html
+    │   ├── style.css
+    │   ├── script.js
+    │   └── widget.json
     └── tableau-bord-rapport-restitution/
         ├── index.html
         ├── style.css
@@ -53,6 +58,7 @@ Chaque dossier porte un nom explicite en kebab-case décrivant l'usage du widget
 - `tableau-bord-programmation` : suivi de la programmation budgétaire (suivi interne), plus utilisé ;
 - `tableau-bord-rapport-restitution` : restitution du rapport budgétaire mensuel ;
 - `tableau-bord-rapport-attendus` : attendus du dernier rapport budgétaire ;
+- `tableau-bord-rapport-qualite` : suivi des erreurs d'import des rapports ;
 - `tableau-bord-rapport-evolution` : évolution d'un projet, rapport après rapport.
 
 ### Organisation d'un widget
@@ -125,13 +131,14 @@ Le workflow peut aussi être lancé à la main depuis l'onglet **Actions** du d�
 
 ## Tableaux de bord du rapport budgétaire
 
-Trois widgets lisent les données importées depuis le rapport budgétaire mensuel (dépôt « Suivi budgétaire »).
+Quatre widgets lisent les données importées depuis le rapport budgétaire mensuel (dépôt « Suivi budgétaire »).
 
 | Widget | Usage |
 | --- | --- |
 | Restitution | Ce que dit un rapport : AE et CP par statut, saisonnalité, synthèse par enveloppe (projet × exercice), détail par projet et prestation, écarts avec le rapport précédent. Le rapport et l'exercice se choisissent dans le widget |
 | Attendus | Ce qui doit se passer et quand : DA, services faits et factures du dernier rapport, classés par rapport à la date du jour (en retard, trimestre en cours, T+1, T+2, au-delà), puis par projet. Filtre fin de gestion, bouton « Copier » par projet pour un courriel au chef de projet |
 | Évolution | Un projet rapport après rapport : courbes AE et CP (prévu, validé + consommé, consommé), chronologies AE et CP des prestations mois par mois avec total, journal des changements regroupé par prestation, avec les commentaires de suivi. Tous exercices par défaut, ou un exercice. Sélecteur de projet, ou lien avec une vue `Ref_projets` (*Sélectionner par* → `Projet`) |
+| Qualité | Contrôle d'un rapport importé : rubriques non rattachées, incohérences (CP consommé sans EJ, consommé en baisse, même EJ sur plusieurs rubriques), prestations sans EJ depuis 3 rapports ou plus, alertes d'extraction, historique des imports. **Branché sur `Ref_rapports`** (colonnes `Mois_concerne`, `Statut`, `Importe_le`, `Version_parser`, `Alertes`, `Qualite`), et non sur `Op_rapport_montants` |
 
 ### Installation
 

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr" data-fr-theme="light" data-fr-scheme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light only">
+  <title>Qualité du rapport budgétaire</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.13.1/dist/dsfr/dsfr.min.css">
+  <link rel="stylesheet" href="https://jbo-dares.github.io/grist-custom-widgets/widgets/common/theme.css">
+  <link rel="stylesheet" href="https://jbo-dares.github.io/grist-custom-widgets/widgets/common/rapport.css?v=1">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="fr-header" id="entete">
+    <div class="fr-header__body"><div class="fr-container fr-container--fluid"><div class="fr-header__body-row">
+      <div class="fr-header__brand">
+        <div class="fr-header__brand-top"><div class="fr-header__logo"><p class="fr-logo">République<br>Française</p></div></div>
+        <div class="fr-header__service">
+          <p class="fr-header__service-title" id="titre">Qualité du rapport budgétaire</p>
+          <p class="fr-header__service-tagline" id="sous-titre"></p>
+        </div>
+      </div>
+      <div class="actions"><button type="button" id="imprimer" class="fr-btn fr-btn--sm fr-btn--secondary">Exporter en PDF</button></div>
+    </div></div></div>
+  </header>
+  <div id="alerte"></div>
+  <div id="selection" class="selection"></div>
+  <div id="kpis" class="kpis"></div>
+  <div id="details"></div>
+  <section id="historique" class="bloc"></section>
+
+  <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+  <script src="https://jbo-dares.github.io/grist-custom-widgets/widgets/common/grist-commun.js?v=2"></script>
+  <script src="script.js"></script>
+</body>
+</html>

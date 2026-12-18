@@ -246,6 +246,13 @@ function chronologie(rows, mois, ident, n, comsParCellule) {
   const i0 = rapportEnVigueur(affiches[0]);
   const depuis = mois[Math.max(0, i0 - 1)];  // pour montrer une disparition en début de fenêtre
 
+  // Répartition par exercice, affichée au survol quand plusieurs exercices se cumulent.
+  const parExercice = c => {
+    const e = new Map();
+    for (const [k, v] of c.rep) { const ex = k.split('-')[0]; e.set(ex, (e.get(ex) || 0) + v); }
+    return e.size > 1 ? [...e].sort().map(([ex, v]) => `\ndont ${ex} : ${fmt.format(v)}`).join('') : '';
+  };
+
   const cellule = m => {
     const i = rapportEnVigueur(m), r = mois[i];
     const rapportDuMois = estRapport.has(m);
@@ -261,7 +268,7 @@ function chronologie(rows, mois, ident, n, comsParCellule) {
           : `${td('abs')} title="${esc(`${moisLong(m)} : absent${note}`)}">–</td>`;
       }
       if (!rapportDuMois) {
-        return `<td><span class="cel reporte" title="${esc(`${moisLong(m)} : ${fmt.format(c.t)} (pas de rapport, valeur du rapport de ${moisLong(r)})`)}">${kEur(c.t)}</span></td>`;
+		return `${td('')}><span class="cel ${cls}" title="${esc(`${moisLong(m)} : ${fmt.format(c.t)}${parExercice(c)}${note}`)}">${kEur(c.t)}</span></td>`;
       }
       let cls = '';
       if (i > 0 && !pr) cls = 'c-n';
