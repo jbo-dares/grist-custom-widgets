@@ -22,7 +22,10 @@ jobs:
         run: node scripts/generate-readme-table.mjs
 
       - name: Commit et push si README modifié
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "docs: mise à jour automatique du tableau des widgets"
-          file_pattern: README.md
+        # Commandes git directes : pas d'action externe avec un droit d'écriture sur le dépôt.
+        run: |
+          git diff --quiet -- README.md && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: mise à jour automatique du tableau des widgets" -- README.md
+          git push

@@ -120,7 +120,7 @@ Le tableau ci-dessus est maintenu à jour par le workflow `.github/workflows/upd
 
 1. À chaque push sur `main` qui touche `widgets/**`, la GitHub Action s'exécute.
 2. Elle lance `node scripts/generate-readme-table.mjs`, qui parcourt les dossiers `widgets/<nom>/` contenant un `index.html`, lit leur `widget.json` et reconstruit le tableau entre les marqueurs `<!-- WIDGETS_TABLE:START -->` et `<!-- WIDGETS_TABLE:END -->`.
-3. Si le README a changé, l'action le commite et le pousse (via `stefanzweifel/git-auto-commit-action`).
+3. Si le README a changé, l'action le commite et le pousse (commandes git du workflow).
 
 Pour ajouter un widget, il suffit de créer son dossier avec un `index.html` **et** un `widget.json` :
 

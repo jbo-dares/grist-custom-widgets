@@ -115,7 +115,7 @@ function indicateurs(sel) {
   $('kpis').innerHTML = NATURES.map(n => {
     const s = g[n];
     return `<div class="kpi">
-      <div class="lbl">${n} ${choix.exercice}</div>
+      <div class="lbl">${n} ${esc(choix.exercice)}</div>
       <div><span class="tot">${court(total(s))}</span> <span class="lbl">· ${pctCons(s)} % consommé</span></div>
       ${barre(s)}
       <div class="lbl">${ORDRE_LECTURE.map(st => `${st} ${court(s[st])}`).join(' · ')}</div></div>`;
@@ -148,7 +148,7 @@ function histogramme(rows) {
 function saisonnalite(sel) {
   const legende = ORDRE_LECTURE.map(st => `<span><i class="${CL[st]}"></i>${st}</span>`).join('');
   $('saison').innerHTML = `
-    <div class="entete-bloc"><h2>Saisonnalité ${choix.exercice} — AE et CP par trimestre</h2><div class="legende">${legende}</div></div>
+    <div class="entete-bloc"><h2>Saisonnalité ${esc(choix.exercice)} — AE et CP par trimestre</h2><div class="legende">${legende}</div></div>
     ${histogramme(sel)}`;
 }
 
@@ -163,7 +163,7 @@ function synthese(sel) {
   const pied = liste.length > 1
     ? `<tfoot><tr><td>Total</td>${cellulesAvancement(g)}<td class="num">${ecartHtml(g.ecart)}</td></tr></tfoot>` : '';
   $('synthese').innerHTML = `
-    <h2>Synthèse par enveloppe (projet × exercice ${choix.exercice})</h2>
+    <h2>Synthèse par enveloppe (projet × exercice ${esc(choix.exercice)})</h2>
     <table class="t cliquable">
       <colgroup><col style="width:26%"><col style="width:10%"><col style="width:20%"><col style="width:10%"><col style="width:20%"><col style="width:14%"></colgroup>
       <thead><tr><th>Enveloppe</th><th class="num">AE</th><th>Avancement AE</th><th class="num">CP</th><th>Avancement CP</th><th class="num">Écart</th></tr></thead>

@@ -187,7 +187,7 @@ function graphe(series, mois) {
   }
   const saut = Math.ceil(n / 6);
   const etiquettes = mois.map((m, i) => (i % saut === 0 || i === n - 1)
-    ? `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${moisCourt(m)}</text>` : '').join('');
+    ? `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(moisCourt(m))}</text>` : '').join('');
   const points = series.cons.map((v, i) => `<circle class="cons" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="2.5">
     <title>${moisLong(mois[i])} : consommé ${fmt.format(v)}, prévu ${fmt.format(series.prevu[i])}</title></circle>`).join('');
 
@@ -362,8 +362,8 @@ function journal(rows, mois, ident, coms) {
     if (!groupes.has(k)) groupes.set(k, { mois: m, id, ...info, evts: [], coms: [] });
     return groupes.get(k);
   };
-  const quand = c => `${c.n} ${c.ex} T${c.tr}`;
-  const periode = c => `${c.ex} T${c.tr}`;
+  const quand = c => esc(`${c.n} ${c.ex} T${c.tr}`);
+  const periode = c => esc(`${c.ex} T${c.tr}`);
   const parPeriode = (a, b) => a.ex - b.ex || a.tr - b.tr;
 
   for (let i = 1; i < mois.length; i++) {
@@ -404,7 +404,7 @@ function journal(rows, mois, ident, coms) {
       const nv = (nouveaux.get(g) || []).sort(parPeriode), dp = (disparus.get(g) || []).sort(parPeriode);
       const c = nv[0] || dp[0];
       if (nv.length && dp.length) {
-        ajout(c.id, 'decalage', `${c.n} : ${dp.map(x => `${periode(x)} ${gras(total(x.s))}`).join(', ')}`
+        ajout(c.id, 'decalage', `${esc(c.n)} : ${dp.map(x => `${periode(x)} ${gras(total(x.s))}`).join(', ')}`
           + ` → ${nv.map(x => `${periode(x)} ${gras(total(x.s))}`).join(', ')}`);
       } else {
         nv.forEach(x => ajout(x.id, 'nouveau', `${quand(x)} : ${detail(x.s)}`));

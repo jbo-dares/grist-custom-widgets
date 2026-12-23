@@ -94,7 +94,7 @@ function details(r, q) {
       <colgroup><col style="width:40%"><col style="width:18%"><col style="width:14%"><col style="width:14%"><col style="width:14%"></colgroup>
       <thead><tr><th>Rubrique du rapport</th><th>Première apparition</th><th class="num">AE</th><th class="num">CP</th><th class="num">Prestations</th></tr></thead>
       <tbody>${q.rubriques.map(x => `<tr><td>${esc(x.rubrique)}</td><td>${esc(x.premiere || '–')}</td>
-        <td class="num">${court(x.AE)}</td><td class="num">${court(x.CP)}</td><td class="num">${x.prestations}</td></tr>`).join('')}</tbody>
+        <td class="num">${court(x.AE)}</td><td class="num">${court(x.CP)}</td><td class="num">${esc(x.prestations)}</td></tr>`).join('')}</tbody>
     </table>
     <p class="lbl">À rattacher dans Lien_rubriques_projets : un projet, ou un motif hors projet.</p>`
     : '<p class="vide">Toutes les rubriques sont rattachées.</p>';
@@ -109,7 +109,7 @@ function details(r, q) {
       <colgroup><col style="width:44%"><col style="width:30%"><col style="width:12%"><col style="width:14%"></colgroup>
       <thead><tr><th>Prestation</th><th>Projet</th><th class="num">Rapports</th><th class="num">AE non consommées</th></tr></thead>
       <tbody>${q.sans_ej.map(x => `<tr><td>${esc(x.lib)}</td><td>${esc(x.projet)}</td>
-        <td class="num">${x.rapports}</td><td class="num">${court(x.AE)}</td></tr>`).join('')}</tbody>
+        <td class="num">${esc(x.rapports)}</td><td class="num">${court(x.AE)}</td></tr>`).join('')}</tbody>
     </table>`
     : '<p class="vide">Aucune prestation sans EJ depuis 3 rapports ou plus.</p>';
 
