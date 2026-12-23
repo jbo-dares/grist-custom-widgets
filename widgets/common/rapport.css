@@ -10,7 +10,8 @@ body { margin: 0; padding: 0 16px 16px; background: #fff; color: #161616; font-s
 #entete .fr-header__body-row { display: flex; align-items: center; gap: 16px; }
 #entete .actions { margin-left: auto; }
 #entete .fr-header__brand, #entete .fr-header__brand-top { align-items: center; }
-#logo-dares { max-height: 5rem; width: auto; }
+/* Le fichier du logo contient ses propres marges blanches : la marge négative évite de grandir l'en-tête. */
+#logo-dares { max-height: 7rem; width: auto; margin: -1rem 0; }
 
 /* Alertes (colonnes manquantes, données ignorées) */
 .avert { background: #fff4ed; border-left: 4px solid var(--dsfr-orange, #e4794a); padding: 8px 12px; margin-bottom: 12px; }

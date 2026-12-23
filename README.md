@@ -21,7 +21,7 @@ grist-custom-widgets/
     ├── common/
     │   ├── theme.css                # tokens de design (couleurs, police) partagés entre widgets
     │   ├── rapport.css              # styles communs aux tableaux de bord du rapport budgétaire
-    │   ├── logo-dares.svg           # logo Dares, affiché à côté du bloc marque dans les tableaux de bord du rapport
+    │   ├── logo-dares.png           # logo Dares, affiché à côté du bloc marque dans les tableaux de bord du rapport
     │   └── grist-commun.js          # utilitaires communs : thème clair, formats, en-tête, contrôle des colonnes
     ├── page-couverture/
     │   ├── index.html
