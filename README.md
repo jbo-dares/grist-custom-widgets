@@ -21,7 +21,7 @@ grist-custom-widgets/
     ├── common/
     │   ├── theme.css                # tokens de design (couleurs, police) partagés entre widgets
     │   ├── rapport.css              # styles communs aux tableaux de bord du rapport budgétaire
-    │   ├── logo-dares.png           # logo Dares, affiché à côté du bloc marque dans les tableaux de bord du rapport
+    │   ├── logo-dares.png           # logo Dares, affiché à côté du bloc marque dans les tableaux de bord du rapport et page-couverture
     │   └── grist-commun.js          # utilitaires communs : thème clair, formats, en-tête, contrôle des colonnes
     ├── page-couverture/
     │   ├── index.html
@@ -97,7 +97,7 @@ GitHub Pages peut garder l'ancienne version en cache quelques minutes. Si Grist 
 
 ### Accès et contenu de `page-couverture`
 
-- Accès **Lecture de la table** : tout s'affiche, sauf le logo. Le logo est une pièce jointe, que Grist ne livre qu'avec l'**accès complet au document** : ne l'accorder que si le logo est nécessaire.
+- Accès **Lecture de la table** : il suffit, logo compris. Le logo est le fichier commun `common/logo-dares.png` ; la colonne pièce jointe « Logo » n'est plus lue.
 - Le texte Markdown est assaini avant affichage : pas de script, de style, de formulaire ni d'image distante. Les liens doivent être en `https:` ou `mailto:`.
 
 ## Widgets disponibles
