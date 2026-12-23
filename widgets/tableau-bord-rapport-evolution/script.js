@@ -1,4 +1,4 @@
-// Évolution d'un projet, rapport après rapport. Table : Op_rapport_montants, accès « lecture de la table ».
+// Évolution du budget global ou d'un projet, rapport après rapport. Table : Op_rapport_montants, accès « lecture de la table ».
 // Dépend de common/grist-commun.js (objet Commun).
 const { fmt, court, esc, moisLong, NON_RATTACHE } = Commun;
 const $ = id => document.getElementById(id);
@@ -11,6 +11,8 @@ const NATURES = ['AE', 'CP'];
 const STATUTS = ['consommé', 'validé', 'programmé'];
 const MAX_MOIS = 12;  // mois du calendrier affichés dans les chronologies
 const INITIALES = 'JFMAMJJASOND';
+const TOUS = '*';     // valeur « tous les projets » du sélecteur
+const MAX_COMS = 5;   // commentaires cités dans une info-bulle de la vue globale
 
 const EVT = {
   conso:       { lib: 'Consommé en baisse', cls: 'j-c' },
@@ -31,6 +33,8 @@ function ajouter(s, r) { if (s && r.Statut in s) s[r.Statut] += r.Montant || 0; 
 const nomProjet = r => r.Projet_intitule || NON_RATTACHE;
 const kEur = v => (v / 1000).toLocaleString('fr-FR', { maximumFractionDigits: Math.abs(v) < 10000 ? 1 : 0 });
 const moisCourt = m => `${m.slice(5)}/${m.slice(2, 4)}`;
+const vueGlobale = () => choix.projet === TOUS;
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const libEx = () => (choix.exercice === '*' ? 'tous exercices' : `exercice ${choix.exercice}`);
 // Montant en gras, pour le distinguer des libellés dans le journal.
 const gras = v => `<b>${court(v)}</b>`;
@@ -39,7 +43,9 @@ const detail = s => STATUTS.filter(st => Math.abs(s[st] || 0) >= 0.5)
 
 let lignes = [];
 // Les changements de statut (programmé → validé…) sont fréquents : masqués par défaut.
-const choix = { projet: null, exercice: '*', masques: new Set(['statut']) };
+const choix = { projet: TOUS, exercice: '*', masques: new Set(['statut']) };
+// Projets dépliés dans le journal de la vue globale (« mois|projet »), gardés d'un affichage à l'autre.
+const deplies = new Set();
 
 grist.ready({ requiredAccess: 'read table' });
 grist.onRecords(rows => { lignes = rows; afficher(); });
@@ -50,8 +56,11 @@ function afficher() {
   if (!lignes.length) { $('journal').innerHTML = '<p>Aucun montant à afficher.</p>'; return; }
 
   const projetsDispo = [...new Set(lignes.map(nomProjet))].sort((a, b) => a.localeCompare(b, 'fr'));
-  if (!projetsDispo.includes(choix.projet)) choix.projet = projetsDispo[0];
-  const duProjet = lignes.filter(r => nomProjet(r) === choix.projet);
+  // Un seul projet reçu (widget lié à une vue Ref_projets) : pas de vue globale.
+  if (projetsDispo.length === 1 || (!vueGlobale() && !projetsDispo.includes(choix.projet))) {
+    choix.projet = projetsDispo.length === 1 ? projetsDispo[0] : TOUS;
+  }
+  const duProjet = vueGlobale() ? lignes : lignes.filter(r => nomProjet(r) === choix.projet);
 
   const exDispo = [...new Set(duProjet.map(r => r.Exercice).filter(Boolean))].sort();
   if (choix.exercice !== '*' && !exDispo.includes(choix.exercice)) choix.exercice = '*';
@@ -59,23 +68,58 @@ function afficher() {
 
   // Tous les rapports reçus, même ceux où le projet n'apparaît plus : c'est ce qui révèle une disparition.
   const mois = [...new Set(lignes.map(r => r.Mois_rapport).filter(Boolean))].sort();
-  const ident = identites(sel);
 
-  // Commentaires, rattachés à leur prestation et à leur rapport.
-  const coms = lireTousCommentaires(sel, ident);
+  // Calcul projet par projet, y compris en vue globale : mêmes changements que dans la vue de chaque projet.
+  const parProjet = new Map();
+  for (const r of sel) {
+    const nom = nomProjet(r);
+    (parProjet.get(nom) || parProjet.set(nom, []).get(nom)).push(r);
+  }
+  const projets = [...parProjet].map(([nom, rows]) => {
+    const ident = identites(rows);
+    return { nom, rows, ident, coms: lireTousCommentaires(rows, ident) };
+  });
+
+  // Lignes des chronologies : les projets en vue globale, sinon les prestations du projet.
+  const cleLigne = vueGlobale() ? nomProjet : (projets[0]?.ident || (r => r.Cle_prestation));
   const comsParCellule = new Map();
-  for (const c of coms) {
-    const k = `${c.prest}|${c.mois}`;
-    (comsParCellule.get(k) || comsParCellule.set(k, []).get(k)).push(c);
+  for (const p of projets) {
+    for (const c of p.coms) {
+      const k = `${vueGlobale() ? p.nom : c.prest}|${c.mois}`;
+      (comsParCellule.get(k) || comsParCellule.set(k, []).get(k)).push(c);
+    }
   }
 
-  entete(duProjet, mois);
+  entete(duProjet, mois, projetsDispo);
   selection(projetsDispo, exDispo);
-  courbes(sel, mois);
-  $('chrono-ae').innerHTML = chronologie(sel, mois, ident, 'AE', comsParCellule);
-  $('chrono-cp').innerHTML = chronologie(sel, mois, ident, 'CP', comsParCellule);
-  journal(sel, mois, ident, coms);
+  courbes(sel, mois, exDispo);
+  $('chrono-ae').innerHTML = chronologie(sel, mois, cleLigne, 'AE', comsParCellule);
+  $('chrono-cp').innerHTML = chronologie(sel, mois, cleLigne, 'CP', comsParCellule);
+  journal(projets, mois);
   brancherLignes();
+}
+
+// --- Variation sur un exercice -----------------------------------------------------
+
+// Premier et dernier rapports d'un exercice : ceux de l'année de l'exercice. Si l'année n'a aucun
+// rapport (exercice à venir), ceux où l'exercice figure. null s'il y en a moins de deux.
+function bornes(ex, mois) {
+  let l = mois.filter(m => m.startsWith(`${ex}-`));
+  if (!l.length) {
+    const cites = new Set(lignes.filter(r => r.Exercice === ex).map(r => r.Mois_rapport));
+    l = mois.filter(m => cites.has(m));
+  }
+  return l.length > 1 ? { debut: l[0], fin: l[l.length - 1] } : null;
+}
+
+// Variation du prévu de a à b. Pas de pourcentage si le montant de départ est nul (ou négatif).
+function variation(a, b, decimales = 0) {
+  const cls = b - a > 1 ? 'c-h' : a - b > 1 ? 'c-b' : '';
+  if (Math.abs(a) <= 1) return Math.abs(b) <= 1 ? { txt: '–', cls: '' } : { txt: 'nouveau', cls: 'c-n' };
+  if (a < 0) return { txt: 'n. c.', cls };
+  const txt = ((b - a) / a).toLocaleString('fr-FR',
+    { style: 'percent', maximumFractionDigits: decimales, signDisplay: 'exceptZero' });
+  return { txt, cls };
 }
 
 // Identité d'une prestation dans la durée : une prestation sans EJ qui en reçoit un
@@ -92,10 +136,17 @@ function identites(rows) {
   return ident;
 }
 
-function entete(duProjet, mois) {
+function entete(duProjet, mois, projetsDispo) {
+  const rapports = mois.length
+    ? `Rapports de ${moisLong(mois[0])} à ${moisLong(mois[mois.length - 1])} (${mois.length})` : null;
+  if (vueGlobale()) {
+    const nb = projetsDispo.filter(p => p !== NON_RATTACHE && !p.startsWith('Hors projet')).length;
+    Commun.entete(`Évolution du budget global — ${libEx()}`, [rapports, pluriel(nb, 'projet')]);
+    return;
+  }
   const chef = duProjet.find(r => r.Chef_de_projet)?.Chef_de_projet;
   Commun.entete(`Évolution du projet ${choix.projet} — ${libEx()}`, [
-    mois.length ? `Rapports de ${moisLong(mois[0])} à ${moisLong(mois[mois.length - 1])} (${mois.length})` : null,
+    rapports,
     chef ? `Chef de projet AMOA : ${chef}` : null,
   ]);
 }
@@ -105,7 +156,7 @@ function selection(projetsDispo, exDispo) {
   // Lié à une vue Ref_projets, le widget ne reçoit qu'un projet : pas de sélecteur.
   $('selection').innerHTML = `
     ${projetsDispo.length > 1
-      ? `<label>Projet <select id="f-projet">${projetsDispo.map(p => opt(p, choix.projet)).join('')}</select></label>` : ''}
+      ? `<label>Projet <select id="f-projet">${opt(TOUS, choix.projet, 'Tous les projets')}${projetsDispo.map(p => opt(p, choix.projet)).join('')}</select></label>` : ''}
     <label>Exercice <select id="f-ex">${opt('*', choix.exercice, 'Tous')}${exDispo.map(e => opt(e, choix.exercice)).join('')}</select></label>`;
   const fp = $('f-projet');
   if (fp) fp.onchange = e => { choix.projet = e.target.value; afficher(); };
@@ -141,7 +192,23 @@ function lireTousCommentaires(rows, ident) {
 
 // --- Courbes ---------------------------------------------------------------------
 
-function courbes(sel, mois) {
+// Prévu d'une nature dans un rapport.
+const prevu = (rows, n, m) => rows.reduce((t, r) =>
+  t + (r.Nature === n && r.Mois_rapport === m && r.Statut in vide() ? r.Montant || 0 : 0), 0);
+
+// Variation du prévu entre le premier et le dernier rapport, pour l'exercice choisi ou pour chacun.
+function variations(sel, mois, exDispo, n) {
+  const exercices = choix.exercice === '*' ? exDispo : [choix.exercice];
+  return exercices.map(ex => {
+    const rows = sel.filter(r => r.Exercice === ex), ref = bornes(ex, mois);
+    if (!ref) return `<div class="var"><b>${ex}</b> <span class="lbl">un seul rapport, pas de variation</span></div>`;
+    const a = prevu(rows, n, ref.debut), b = prevu(rows, n, ref.fin), v = variation(a, b, 1);
+    return `<div class="var"><b>${ex}</b> <span class="cel ${v.cls}">${v.txt}</span>
+      <span class="lbl">prévu ${court(a)} → ${court(b)}, de ${moisLong(ref.debut)} à ${moisLong(ref.fin)}</span></div>`;
+  }).join('');
+}
+
+function courbes(sel, mois, exDispo) {
   const cartes = NATURES.map(n => {
     const series = { prevu: [], vc: [], cons: [] };
     for (const m of mois) {
@@ -156,8 +223,11 @@ function courbes(sel, mois) {
     return `<div class="carte">
       <h2>${n} — ${libEx()}, rapport après rapport</h2>
       ${graphe(series, mois)}
-      <div class="lbl">Prévu ${court(series.prevu[der])} (${delta >= 0 ? '+' : ''}${court(delta)} depuis ${moisLong(mois[0])})
-        · consommé ${court(series.cons[der])}</div></div>`;
+      <div class="lbl">Dernier rapport : prévu ${court(series.prevu[der])}${choix.exercice === '*'
+        ? ` (${delta >= 0 ? '+' : ''}${court(delta)} depuis ${moisLong(mois[0])})` : ''}
+        · consommé ${court(series.cons[der])}</div>
+      <div class="vars"><div class="lbl">Variation du prévu, du premier au dernier rapport de l'exercice</div>
+        ${variations(sel, mois, exDispo, n)}</div></div>`;
   }).join('');
   $('courbes').innerHTML = `<div class="courbes">${cartes}</div>
     <div class="legende"><span><i class="prevu"></i>prévu (programmé + validé + consommé)</span>
@@ -213,11 +283,13 @@ function moisCalendaires(debut, fin) {
   return liste;
 }
 
-function chronologie(rows, mois, ident, n, comsParCellule) {
+// Une ligne par projet (vue globale) ou par prestation, selon cleLigne.
+function chronologie(rows, mois, cleLigne, n, comsParCellule) {
+  const global = vueGlobale();
   const p = new Map();
   for (const r of rows) {
     if (r.Nature !== n || !r.Mois_rapport) continue;
-    const id = ident(r);
+    const id = cleLigne(r);
     if (!p.has(id)) p.set(id, { cle: id, vu: '', premier: r.Mois_rapport, periode: Infinity, mois: new Map() });
     const x = p.get(id);
     // Ordre chronologique : premier rapport où la prestation figure, puis première échéance.
@@ -225,7 +297,8 @@ function chronologie(rows, mois, ident, n, comsParCellule) {
     if (r.Exercice && r.Trimestre) x.periode = Math.min(x.periode, r.Exercice * 10 + r.Trimestre);
     // Libellé, EJ et prestataire du rapport le plus récent où la prestation figure.
     if (r.Mois_rapport >= x.vu) {
-      Object.assign(x, { vu: r.Mois_rapport, lib: r.Libelle, ej: r.Num_ej, presta: r.Prestataire, id: r.id });
+      Object.assign(x, { vu: r.Mois_rapport, lib: r.Libelle, ej: r.Num_ej, presta: r.Prestataire,
+        chef: r.Chef_de_projet, id: r.id });
     }
     if (!x.mois.has(r.Mois_rapport)) x.mois.set(r.Mois_rapport, { t: 0, rep: new Map() });
     const c = x.mois.get(r.Mois_rapport);
@@ -260,7 +333,9 @@ function chronologie(rows, mois, ident, n, comsParCellule) {
       const c = x.mois.get(r), pr = i > 0 ? x.mois.get(mois[i - 1]) : null;
       // Commentaires saisis sur ce rapport : repère dans le coin, texte au survol.
       const cs = rapportDuMois ? comsParCellule.get(`${x.cle}|${m}`) : null;
-      const note = cs ? cs.map(k => `\nCommentaire : « ${k.texte} »${k.auteur ? ` (${k.auteur})` : ''}`).join('') : '';
+      const cites = cs && global ? cs.slice(0, MAX_COMS) : cs || [];
+      const note = cites.map(k => `\nCommentaire${global ? ` sur ${k.lib}` : ''} : « ${k.texte} »${k.auteur ? ` (${k.auteur})` : ''}`).join('')
+        + (cs && cs.length > cites.length ? `\n… et ${pluriel(cs.length - cites.length, 'autre')}, voir le journal` : '');
       const td = cls => `<td class="${[cls, cs ? 'com-c' : ''].filter(Boolean).join(' ')}"`;
       if (!c) {
         return rapportDuMois && pr
@@ -281,12 +356,24 @@ function chronologie(rows, mois, ident, n, comsParCellule) {
   };
   const cellules = affiches.map(cellule);
 
+  // Projets : du plus gros montant au plus petit dans le dernier rapport. Prestations : ordre chronologique.
+  const dernier = x => x.mois.get(mois[mois.length - 1])?.t || 0;
+  const parNom = (a, b) => String(a.lib).localeCompare(String(b.lib), 'fr');
   const liste = [...p.values()]
+    .map(x => (global ? { ...x, lib: x.cle } : x))
     .filter(x => [...x.mois.keys()].some(m => m >= depuis))
-    .sort((a, b) => a.premier.localeCompare(b.premier) || a.periode - b.periode
-      || String(a.lib).localeCompare(String(b.lib), 'fr'));
+    .sort(global
+      ? (a, b) => dernier(b) - dernier(a) || parNom(a, b)
+      : (a, b) => a.premier.localeCompare(b.premier) || a.periode - b.periode || parNom(a, b));
 
-  // Total du projet pour cette nature, mois par mois (égal à la courbe « prévu » aux mois de rapport).
+  // Dernière colonne : variation entre le premier et le dernier rapport de l'exercice choisi.
+  const ref = choix.exercice === '*' ? null : bornes(choix.exercice, mois);
+  const celVar = (a, b) => {
+    const v = variation(a, b);
+    return `<td class="v"><span class="cel ${v.cls}" title="${esc(`${moisLong(ref.debut)} : ${fmt.format(a)}\n${moisLong(ref.fin)} : ${fmt.format(b)}`)}">${v.txt}</span></td>`;
+  };
+
+  // Total pour cette nature, mois par mois (égal à la courbe « prévu » aux mois de rapport).
   const totalRapport = r => [...p.values()].reduce((s, x) => s + (x.mois.get(r)?.t || 0), 0);
   const pied = affiches.map(m => {
     const i = rapportEnVigueur(m), t = totalRapport(mois[i]);
@@ -300,7 +387,11 @@ function chronologie(rows, mois, ident, n, comsParCellule) {
   }).join('');
 
   const titre = `<div class="entete-bloc"><h2>Chronologie des ${n} — ${libEx()}, en k€</h2>
-    ${calendrier.length > MAX_MOIS ? `<span class="lbl">${MAX_MOIS} derniers mois</span>` : ''}</div>`;
+    <span class="lbl">${[
+      global ? 'projets par montant décroissant' : null,
+      calendrier.length > MAX_MOIS ? `${MAX_MOIS} derniers mois` : null,
+      choix.exercice === '*' ? 'choisir un exercice pour la variation par ligne' : null,
+    ].filter(Boolean).join(' · ')}</span></div>`;
   if (!liste.length) return `${titre}<p class="vide">Aucun montant ${n}.</p>`;
 
   const entetes = affiches.map((m, j) => {
@@ -317,27 +408,30 @@ function chronologie(rows, mois, ident, n, comsParCellule) {
     <span class="item"><span class="cel c-x">×</span>disparu</span>
     <span class="item"><span class="abs-ex">–</span>absent</span>
     <span class="item"><span class="cel reporte">gris italique</span>mois sans rapport : montant repris du dernier rapport</span>
-    <span class="item"><span class="com-ex"></span>commentaire (survoler la cellule)</span></div>`;
+    <span class="item"><span class="com-ex"></span>commentaire (survoler la cellule)</span>
+    ${ref ? `<span class="item"><b>Var.</b> de ${moisLong(ref.debut)} à ${moisLong(ref.fin)} (nouveau : 0 € au départ)</span>` : ''}</div>`;
 
   return `${titre}
     <table class="t chrono cliquable">
-      <colgroup><col style="width:26%">${affiches.map(() => '<col>').join('')}</colgroup>
-      <thead><tr><th class="l">Prestation</th>${entetes}</tr></thead>
+      <colgroup><col style="width:26%">${affiches.map(() => '<col>').join('')}${ref ? '<col style="width:8%">' : ''}</colgroup>
+      <thead><tr><th class="l">${global ? 'Projet' : 'Prestation'}</th>${entetes}${ref ? `<th class="v" title="Du rapport de ${moisLong(ref.debut)} à celui de ${moisLong(ref.fin)}">Var.</th>` : ''}</tr></thead>
       <tbody>${liste.map(x => {
         // Libellé et EJ sur une ligne chacun ; le survol affiche le libellé complet, l'EJ et le prestataire.
-        const infos = [x.lib, x.ej ? `EJ ${x.ej}` : 'sans EJ', x.presta].filter(Boolean).join('\n');
-        return `<tr data-id="${x.id}"><td class="l" title="${esc(infos)}">
-            <div class="lib-1">${esc(x.lib)}</div><div class="lbl">${x.ej ? 'EJ ' + esc(x.ej) : 'sans EJ'}</div></td>
-          ${cellules.map(f => f(x)).join('')}</tr>`;
+        const sous = global ? x.chef || '' : x.ej ? `EJ ${x.ej}` : 'sans EJ';
+        const infos = [x.lib, sous, global ? 'Cliquer pour ouvrir ce projet' : x.presta].filter(Boolean).join('\n');
+        return `<tr ${global ? `data-projet="${esc(x.cle)}"` : `data-id="${x.id}"`}><td class="l" title="${esc(infos)}">
+            <div class="lib-1">${esc(x.lib)}</div><div class="lbl">${esc(sous) || '&nbsp;'}</div></td>
+          ${cellules.map(f => f(x)).join('')}${ref ? celVar(x.mois.get(ref.debut)?.t || 0, x.mois.get(ref.fin)?.t || 0) : ''}</tr>`;
       }).join('')}</tbody>
-      <tfoot><tr><td class="l"><div class="lib-1">Total ${n}</div></td>${pied}</tr></tfoot>
+      <tfoot><tr><td class="l"><div class="lib-1">Total ${n}</div></td>${pied}${ref ? celVar(totalRapport(ref.debut), totalRapport(ref.fin)) : ''}</tr></tfoot>
     </table>
     ${legende}`;
 }
 
 // --- Journal -------------------------------------------------------------------------
 
-function journal(rows, mois, ident, coms) {
+// Changements et commentaires d'un projet : un groupe par prestation et par rapport.
+function changements({ nom, rows, ident, coms }, mois) {
   // Par rapport : montants regroupés par (prestation, nature, exercice, trimestre), comme Changements.
   const parMois = new Map(mois.map(m => [m, {
     cles: new Map(), libs: new Map(), prest: new Map(), ejs: new Map(), lignes: new Map(),
@@ -359,7 +453,7 @@ function journal(rows, mois, ident, coms) {
   const groupes = new Map();
   const groupe = (m, id, info) => {
     const k = `${m}|${id}`;
-    if (!groupes.has(k)) groupes.set(k, { mois: m, id, ...info, evts: [], coms: [] });
+    if (!groupes.has(k)) groupes.set(k, { projet: nom, mois: m, id, ...info, evts: [], coms: [] });
     return groupes.get(k);
   };
   const quand = c => esc(`${c.n} ${c.ex} T${c.tr}`);
@@ -419,7 +513,11 @@ function journal(rows, mois, ident, coms) {
     groupe(c.mois, c.prest, { lib: c.lib, ej: c.ej || '', rowId: c.rowId, sansMontant: !!c.sans_montant }).coms.push(c);
   }
 
-  const tous = [...groupes.values()];
+  return [...groupes.values()];
+}
+
+function journal(projets, mois) {
+  const tous = projets.flatMap(p => changements(p, mois));
   const compte = Object.fromEntries(ORDRE_EVT.map(t => [t, 0]));
   tous.forEach(g => { g.evts.forEach(e => { compte[e.type]++; }); compte.commentaire += g.coms.length; });
   const filtres = ORDRE_EVT.filter(t => compte[t]).map(t =>
@@ -438,6 +536,31 @@ function journal(rows, mois, ident, coms) {
     }).join('')}
   </div>`;
 
+  // Vue globale : une ligne repliée par projet, le plus fort mouvement en tête.
+  const htmlProjets = (gs, m) => {
+    const avant = mois[mois.indexOf(m) - 1];
+    return projets.map(p => {
+      const siens = gs.filter(g => g.projet === p.nom);
+      const ecarts = NATURES.map(n => {
+        const a = avant ? prevu(p.rows, n, avant) : 0, b = prevu(p.rows, n, m);
+        return { n, a, b, d: avant ? b - a : 0 };
+      });
+      return { p, siens, ecarts, poids: Math.max(...ecarts.map(e => Math.abs(e.d))) };
+    }).filter(x => x.siens.length)
+      .sort((x, y) => y.poids - x.poids || x.p.nom.localeCompare(y.p.nom, 'fr'))
+      .map(({ p, siens, ecarts }) => {
+        const cle = `${m}|${p.nom}`;
+        const nEvt = siens.reduce((t, g) => t + g.evts.length, 0), nCom = siens.reduce((t, g) => t + g.coms.length, 0);
+        const montants = ecarts.filter(e => Math.abs(e.d) > 1).map(e =>
+          `<span class="cel ${e.d > 0 ? 'c-h' : 'c-b'}">${e.n} ${e.d > 0 ? '+' : ''}${court(e.d)}</span>`).join(' ');
+        const comptes = [nEvt ? pluriel(nEvt, 'changement') : null, nCom ? pluriel(nCom, 'commentaire') : null]
+          .filter(Boolean).join(', ');
+        return `<details class="j-projet" data-cle="${esc(cle)}"${deplies.has(cle) ? ' open' : ''}>
+          <summary><span class="lib">${esc(p.nom)}</span> ${montants || '<span class="lbl">total inchangé</span>'}
+            <span class="lbl">${comptes}</span></summary>${siens.map(htmlGroupe).join('')}</details>`;
+      }).join('');
+  };
+
   const sections = [...mois].reverse().map(m => {
     const gs = tous.filter(g => g.mois === m)
       .map(g => ({
@@ -449,15 +572,19 @@ function journal(rows, mois, ident, coms) {
       .sort((a, b) => (a.evts.length ? rangEvt(a.evts[0]) : ORDRE_EVT.length)
         - (b.evts.length ? rangEvt(b.evts[0]) : ORDRE_EVT.length)
         || String(a.lib).localeCompare(String(b.lib), 'fr'));
-    return gs.length ? `<div class="j-mois">Rapport de ${moisLong(m)}</div>${gs.map(htmlGroupe).join('')}` : '';
+    if (!gs.length) return '';
+    return `<div class="j-mois">Rapport de ${moisLong(m)}</div>${vueGlobale() ? htmlProjets(gs, m) : gs.map(htmlGroupe).join('')}`;
   }).join('');
 
-  const sansColonne = rows.length && !(COL_COMMENTAIRES in rows[0]);
+  const sansColonne = lignes.length && !(COL_COMMENTAIRES in lignes[0]);
   $('journal').innerHTML = `
     <div class="entete-bloc"><h2>Journal des changements</h2><div class="journal-filtres">${filtres}</div></div>
     ${sansColonne ? '<p class="lbl">Commentaires non affichés : la colonne <code>Commentaires</code> est absente ou masquée dans le widget.</p>' : ''}
     ${sections || '<p class="vide">Aucun changement à afficher.</p>'}
     ${mois.length ? `<p class="lbl">Le rapport de ${moisLong(mois[0])} est le point de départ : aucun changement n'y est calculé.</p>` : ''}`;
+  $('journal').querySelectorAll('.j-projet').forEach(d => {
+    d.ontoggle = () => { if (d.open) deplies.add(d.dataset.cle); else deplies.delete(d.dataset.cle); };
+  });
   $('journal').querySelectorAll('.jf').forEach(b => {
     b.onclick = () => {
       const t = b.dataset.t;
@@ -468,6 +595,10 @@ function journal(rows, mois, ident, coms) {
 }
 
 function brancherLignes() {
+  // Vue globale : une ligne de chronologie ouvre la vue du projet.
+  document.querySelectorAll('tr[data-projet]').forEach(el => {
+    el.onclick = () => { choix.projet = el.dataset.projet; afficher(); window.scrollTo(0, 0); };
+  });
   document.querySelectorAll('tr[data-id], .j-prest[data-id]').forEach(el => {
     if (!el.title) el.title = 'Sélectionner la ligne dans Grist';
     el.onclick = () => grist.setCursorPos({ rowId: Number(el.dataset.id) });

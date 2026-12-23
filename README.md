@@ -60,7 +60,7 @@ Chaque dossier porte un nom explicite en kebab-case décrivant l'usage du widget
 - `tableau-bord-rapport-restitution` : restitution du rapport budgétaire mensuel ;
 - `tableau-bord-rapport-attendus` : attendus du dernier rapport budgétaire ;
 - `tableau-bord-rapport-qualite` : suivi des erreurs d'import des rapports ;
-- `tableau-bord-rapport-evolution` : évolution d'un projet, rapport après rapport.
+- `tableau-bord-rapport-evolution` : évolution du budget global ou d'un projet, rapport après rapport.
 
 ### Organisation d'un widget
 
@@ -145,7 +145,7 @@ Quatre widgets lisent les données importées depuis le rapport budgétaire mens
 | --- | --- |
 | Restitution | Ce que dit un rapport : AE et CP par statut, saisonnalité, synthèse par enveloppe (projet × exercice), détail par projet et prestation, écarts avec le rapport précédent. Le rapport et l'exercice se choisissent dans le widget |
 | Attendus | Ce qui doit se passer et quand : DA, services faits et factures du dernier rapport, classés par rapport à la date du jour (en retard, trimestre en cours, T+1, T+2, au-delà), puis par projet. Filtre fin de gestion, bouton « Copier » par projet pour un courriel au chef de projet |
-| Évolution | Un projet rapport après rapport : courbes AE et CP (prévu, validé + consommé, consommé), chronologies AE et CP des prestations mois par mois avec total, journal des changements regroupé par prestation, avec les commentaires de suivi. Tous exercices par défaut, ou un exercice. Sélecteur de projet, ou lien avec une vue `Ref_projets` (*Sélectionner par* → `Projet`) |
+| Évolution | Le budget global (« Tous les projets », une ligne par projet) ou un projet (une ligne par prestation), rapport après rapport : courbes AE et CP (prévu, validé + consommé, consommé), chronologies AE et CP des prestations mois par mois avec total, journal des changements regroupé par prestation, avec les commentaires de suivi. Tous exercices par défaut, ou un exercice. Sélecteur de projet, ou lien avec une vue `Ref_projets` (*Sélectionner par* → `Projet`) : le widget ne reçoit alors qu'un projet, sans vue globale |
 | Qualité | Contrôle d'un rapport importé : rubriques non rattachées, incohérences (CP consommé sans EJ, consommé en baisse, même EJ sur plusieurs rubriques), prestations sans EJ depuis 3 rapports ou plus, alertes d'extraction, historique des imports. **Branché sur `Ref_rapports`** (colonnes `Mois_concerne`, `Statut`, `Importe_le`, `Version_parser`, `Alertes`, `Qualite`), et non sur `Op_rapport_montants` |
 
 ### Installation
@@ -226,7 +226,9 @@ Le `split()` retire les espaces insécables saisies dans `Ref_projets`. Le texte
   - chaque point des courbes est la situation décrite par un rapport ; « prévu » = programmé + validé + consommé ;
   - une prestation qui reçoit son EJ garde son identité (rapprochement par `Cle_lib`) ;
   - chronologies : une colonne par mois du calendrier (12 derniers mois) ; un mois sans rapport reprend le dernier rapport reçu, en gris italique ; prestations dans l'ordre de leur première apparition, puis de leur première échéance ; ligne de total égale à la courbe « prévu » ;
-  - journal : changements de plus de 1 € entre deux rapports successifs, regroupés par prestation ; changements de statut masqués par défaut.
+  - vue globale : tous les montants reçus, y compris « Hors projet » et « Rubrique non rattachée » ; projets du plus gros au plus petit montant du dernier rapport ; un clic sur une ligne ouvre le projet ;
+  - variation sur un exercice : prévu du dernier rapport de l'année de l'exercice comparé à celui du premier ; si l'année n'a aucun rapport (exercice à venir), rapports où l'exercice figure. Pas de pourcentage si le montant de départ est nul (« nouveau ») ou s'il n'y a qu'un rapport. En « Tous », un pourcentage par exercice, sans colonne « Var. » ;
+  - journal : changements de plus de 1 € entre deux rapports successifs, regroupés par prestation, et repliés par projet dans la vue globale ; changements de statut masqués par défaut.
   
 ## Placeholders `{cle}` et données agrégées (widget page-couverture)
 

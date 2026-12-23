@@ -1,5 +1,5 @@
 {
   "title": "tableau-bord-rapport-evolution",
-  "description": "Évolution d'un projet rapport après rapport : courbes AE et CP (prévu, validé, consommé), chronologie des prestations, journal des changements et des commentaires de suivi. Vue pluriannuelle ou par exercice.",
+  "description": "Évolution du budget global ou d'un projet, rapport après rapport : courbes AE et CP (prévu, validé, consommé), chronologie des projets ou des prestations, variation sur l'exercice, journal des changements et des commentaires de suivi. Vue pluriannuelle ou par exercice.",
   "tables": ["Op_rapport_montants"]
 }
