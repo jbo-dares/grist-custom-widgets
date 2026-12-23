@@ -8,10 +8,19 @@ body { margin: 0; padding: 0 16px 16px; background: #fff; color: #161616; font-s
 #entete { margin: 0 -16px 12px; filter: none !important; }
 #entete .fr-container { max-width: none; }
 #entete .fr-header__body-row { display: flex; align-items: center; gap: 16px; }
-#entete .actions { margin-left: auto; }
-#entete .fr-header__brand, #entete .fr-header__brand-top { align-items: center; }
-/* Le fichier du logo contient ses propres marges blanches : la marge négative évite de grandir l'en-tête. */
-#logo-dares { max-height: 7rem; width: auto; margin: -1rem 0; }
+#entete .actions { flex: none; margin-left: auto; }
+#entete .actions .fr-btn { white-space: nowrap; }
+/* Les logos gardent leur taille ; c'est la zone de titre qui se rétrécit. */
+#entete .fr-header__brand { flex: 1 1 auto; min-width: 0; align-items: center; filter: none; }
+#entete .fr-header__brand::after { content: none; }
+#entete .fr-header__brand-top { flex: none; align-items: center; }
+#entete .fr-header__service { flex: 1 1 0; min-width: 0; }
+#logo-dares { max-width: none; max-height: 5rem; width: auto; }
+/* Largeur réduite : le titre passe sous les logos, le bouton reste à sa hauteur. */
+@media (max-width: 61.99em) {
+  #entete .fr-header__body-row { margin: 0; }
+  #entete .actions { align-self: flex-end; padding: 0 16px 16px 0; }
+}
 
 /* Alertes (colonnes manquantes, données ignorées) */
 .avert { background: #fff4ed; border-left: 4px solid var(--dsfr-orange, #e4794a); padding: 8px 12px; margin-bottom: 12px; }
