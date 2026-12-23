@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
     <meta name="color-scheme" content="light only">
     <!-- DSFR CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.13.1/dist/dsfr/dsfr.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.13.1/dist/dsfr/dsfr.min.css" integrity="sha384-hglg7vJT63v4rqjYrTSDzREjGYZb//5qqtcs8/7Ng8v1ihSg4LgdB+5lYdzAZXOt" crossorigin="anonymous">
     <link rel="stylesheet" href="https://jbo-dares.github.io/grist-custom-widgets/widgets/common/theme.css">
     <style>
         .fr-header,
@@ -63,10 +63,12 @@
     <!-- Grist API -->
     <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
     <!-- DSFR JS -->
-    <script src="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.13.1/dist/dsfr/dsfr.module.min.js" type="module"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.13.1/dist/dsfr/dsfr.nomodule.min.js" nomodule></script>
-    <!-- Custom JS -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.13.1/dist/dsfr/dsfr.module.min.js" type="module" integrity="sha384-P6O4oJlPffEb9IXpm0tNBuCk1dUjdTiqtz+TCI3/ADYX3vBMbKDVJ+9zhhIMqSjV" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@gouvfr/dsfr@1.13.1/dist/dsfr/dsfr.nomodule.min.js" nomodule integrity="sha384-lgCabxECRVBqqoDfQ4Fk0xB/scZNF3ZF/BsmP6vQ+5PqPV/JncEoWXWepyktH01u" crossorigin="anonymous"></script>
+    <!-- Markdown, puis assainissement du HTML produit. Versions figées : changer de version
+         impose de recalculer l'empreinte `integrity`. -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@18.4.2/lib/marked.umd.js" integrity="sha384-QvXNYvhpa+lukFijvdYPjJP+Qm5GmSdn1bMcP3nmWpGuIacZRn49EQA41RxKqYFT" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.2/dist/purify.min.js" integrity="sha384-Zde7GXYEqivtf6MDEdlJYlSvFw8HvMuFNe97MxA/ZaALvsMNSB/+vUheqcIZyTlL" crossorigin="anonymous"></script>
 
     <script>
         // 0. Personnalisation de marked.js pour l'adapter au DSFR
@@ -76,7 +78,51 @@
                 return `<div class="fr-highlight">${insideHtml}</div>`;
             }
         };
-        marked.use({ renderer });
+        // Les deux bibliothèques sont indispensables : sans elles, le masque est affiché en texte brut.
+        const markdownDisponible = !!(window.marked && window.DOMPurify && window.DOMPurify.isSupported);
+
+        // Mise en forme autorisée dans le masque. Tout le reste est retiré : scripts, styles,
+        // formulaires, cadres, vidéos, attributs on*.
+        const HTML_AUTORISE = {
+            ALLOWED_TAGS: ['a', 'b', 'blockquote', 'br', 'code', 'dd', 'del', 'details', 'div', 'dl', 'dt', 'em',
+                'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'img', 'input', 'kbd', 'li', 'mark', 'ol', 'p', 'pre',
+                's', 'section', 'small', 'span', 'strong', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'tfoot',
+                'th', 'thead', 'tr', 'u', 'ul'],
+            ALLOWED_ATTR: ['align', 'alt', 'checked', 'class', 'colspan', 'disabled', 'height', 'href', 'open',
+                'rowspan', 'scope', 'src', 'start', 'target', 'title', 'type', 'width'],
+            ALLOW_DATA_ATTR: false,
+            ALLOWED_URI_REGEXP: /^(?:https:|mailto:|#)/i,
+            // DOMPurify applique la règle ci-dessus à tous les attributs, sauf ceux-ci qui ne sont pas des adresses.
+            ADD_URI_SAFE_ATTR: ['align', 'colspan', 'height', 'open', 'rowspan', 'scope', 'start', 'target', 'type', 'width']
+        };
+
+        if (markdownDisponible) {
+            marked.use({ renderer });
+            DOMPurify.addHook('uponSanitizeAttribute', (noeud, attribut) => {
+                // Une image distante est chargée sans clic : son adresse pourrait emporter une
+                // valeur du document ({cle}) vers un autre site. Seules les images intégrées passent.
+                if (attribut.attrName === 'src' && !/^data:image\//i.test(attribut.attrValue)) attribut.keepAttr = false;
+            });
+            DOMPurify.addHook('afterSanitizeAttributes', noeud => {
+                if (noeud.nodeName === 'A') noeud.setAttribute('rel', 'noopener noreferrer');
+                // Seules les cases à cocher des listes Markdown, non modifiables.
+                if (noeud.nodeName === 'INPUT') { noeud.type = 'checkbox'; noeud.disabled = true; }
+            });
+        }
+
+        function afficherMarkdown(element, texte) {
+            if (markdownDisponible) {
+                element.innerHTML = DOMPurify.sanitize(marked.parse(texte), HTML_AUTORISE);
+            } else {
+                element.textContent = texte;
+            }
+        }
+
+        // Texte sur plusieurs lignes (retours à la ligne ou <br>), sans interpréter d'autre HTML.
+        function afficherLignes(element, texte) {
+            element.replaceChildren(...String(texte).split(/\r?\n|<br\s*\/?>/i)
+                .flatMap((ligne, i) => (i ? [document.createElement('br'), ligne] : [ligne])));
+        }
 
         // 0bis. Force le thème clair via l'API officielle du DSFR, et verrouille contre
         // toute réapplication ultérieure du thème sombre.
@@ -140,13 +186,16 @@
                 { name: "logo", title: "Logo", type: "Attachments", optional: true, description: "Logo à afficher à droite du bloc marque" },
                 { name: "donnees_agregees", title: "Données agrégées (JSON)", type: "Text", optional: true, description: "JSON produit par une colonne formule Grist (agrégat/summary table), ex: {\"nb_projets\": 12, \"budget_total\": \"450 000 €\"}. Chaque clé devient utilisable dans le masque via {nb_projets}, {budget_total}, etc." }
             ],
-            requiredAccess: 'full'
+            // Seul le logo demande plus : voir updateLogo.
+            requiredAccess: 'read table'
         });
 
         // 2. Fonction de gestion du Logo
         // La cellule Attachments peut arriver sous forme de liste Grist (['L', 12, 15])
         // ou de simple tableau d'identifiants selon le chemin de lecture : on ne retient
         // que les valeurs numériques, ce qui traite au passage le cas de la liste vide.
+        // Télécharger la pièce jointe demande l'accès complet au document. Avec l'accès
+        // « Lecture de la table », Grist refuse le jeton et la page s'affiche sans logo.
         async function updateLogo(cellule) {
             const operatorSection = document.getElementById('operator-section');
             const logoImg = document.getElementById('logo-img');
@@ -165,8 +214,8 @@
                 logoImg.onerror = () => { operatorSection.hidden = true; };
                 logoImg.src = `${tokenInfo.baseUrl}/attachments/${attachmentId}/download?auth=${tokenInfo.token}`;
 
-            } catch (error) {
-                console.error('Erreur accès attachement:', error);
+            } catch {
+                console.warn('[page] Logo non affiché : il demande l\'accès complet au document.');
                 operatorSection.hidden = true;
             }
         }
@@ -201,8 +250,7 @@
             }
 
             if (mapped.intitule_officiel) {
-                const intitule = mapped.intitule_officiel.replace(/\n/g, '<br>');
-                document.getElementById('intitule-officiel').innerHTML = intitule;
+                afficherLignes(document.getElementById('intitule-officiel'), mapped.intitule_officiel);
             } else {
                 document.getElementById('intitule-officiel').innerHTML = 'République<br>Française';
             }
@@ -222,15 +270,16 @@
             if (mapped.donnees_agregees) {
                 try {
                     aggData = JSON.parse(mapped.donnees_agregees);
-                } catch (error) {
-                    console.error('JSON invalide dans "Données agrégées" :', error);
+                } catch {
+                    // Pas le détail de l'erreur : il cite un extrait des données.
+                    console.error('[page] JSON invalide dans « Données agrégées ».');
                 }
             }
             const context = { ...mapped, ...aggData };
 
             if (mapped.masque) {
                 const texteAvecDonnees = templatize(mapped.masque, context);
-                document.getElementById('txt-masque').innerHTML = marked.parse(texteAvecDonnees);
+                afficherMarkdown(document.getElementById('txt-masque'), texteAvecDonnees);
             } else {
                 document.getElementById('txt-masque').innerHTML = "<p><em>Aucun masque renseigné pour cette page.</em></p>";
             }

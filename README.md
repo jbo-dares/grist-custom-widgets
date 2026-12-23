@@ -92,6 +92,11 @@ https://jbo-dares.github.io/grist-custom-widgets/widgets/<nom-du-widget>/index.h
 3. Dans les options du widget, saisir l'adresse, puis accorder le niveau d'accès demandé.
 4. Si le widget attend des colonnes formules, les créer (voir la section du widget). Un bandeau signale les colonnes manquantes.
 
+### Accès et contenu de `page-couverture`
+
+- Accès **Lecture de la table** : tout s'affiche, sauf le logo. Le logo est une pièce jointe, que Grist ne livre qu'avec l'**accès complet au document** : ne l'accorder que si le logo est nécessaire.
+- Le texte Markdown est assaini avant affichage : pas de script, de style, de formulaire ni d'image distante. Les liens doivent être en `https:` ou `mailto:`.
+
 GitHub Pages peut garder l'ancienne version en cache quelques minutes. Si Grist n'affiche pas la dernière version après un push, recharger la page (Ctrl+Maj+R) ou patienter 1 à 2 minutes.
 
 ## Widgets disponibles
