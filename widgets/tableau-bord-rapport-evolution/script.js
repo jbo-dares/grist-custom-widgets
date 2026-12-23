@@ -268,7 +268,7 @@ function chronologie(rows, mois, ident, n, comsParCellule) {
           : `${td('abs')} title="${esc(`${moisLong(m)} : absent${note}`)}">–</td>`;
       }
       if (!rapportDuMois) {
-		return `${td('')}><span class="cel ${cls}" title="${esc(`${moisLong(m)} : ${fmt.format(c.t)}${parExercice(c)}${note}`)}">${kEur(c.t)}</span></td>`;
+        return `<td><span class="cel reporte" title="${esc(`${moisLong(m)} : ${fmt.format(c.t)}${parExercice(c)}\n(pas de rapport, valeur du rapport de ${moisLong(r)})`)}">${kEur(c.t)}</span></td>`;
       }
       let cls = '';
       if (i > 0 && !pr) cls = 'c-n';
@@ -276,7 +276,7 @@ function chronologie(rows, mois, ident, n, comsParCellule) {
       else if (pr && pr.t - c.t > 1) cls = 'c-b';
       else if (pr && [...new Set([...c.rep.keys(), ...pr.rep.keys()])]
         .some(k => Math.abs((c.rep.get(k) || 0) - (pr.rep.get(k) || 0)) > 1)) cls = 'c-d';
-      return `${td('')}><span class="cel ${cls}" title="${esc(`${moisLong(m)} : ${fmt.format(c.t)}${note}`)}">${kEur(c.t)}</span></td>`;
+      return `${td('')}><span class="cel ${cls}" title="${esc(`${moisLong(m)} : ${fmt.format(c.t)}${parExercice(c)}${note}`)}">${kEur(c.t)}</span></td>`;
     };
   };
   const cellules = affiches.map(cellule);
